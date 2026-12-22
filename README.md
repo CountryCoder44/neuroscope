@@ -1,0 +1,121 @@
+# NeuroScope
+
+NeuroScope helps you see what individual neurons are doing while a neural
+network trains, find the ones that look wrong, and test whether they matter.
+
+It is three Python packages that work separately or together:
+
+| Package | What it does |
+| --- | --- |
+| **Core** | Builds and trains feedforward networks. All mathematics is written directly in NumPy. |
+| **Monitor** | Records statistics for every neuron, flags unusual ones, and measures the effect of disabling them. |
+| **Studio** | A local web app to build, train, inspect, and experiment. |
+
+![The Network Inspector, showing dead neurons in a ReLU network](docs/images/inspector.png)
+
+Everything runs on your computer. There are no accounts, paid services, or
+telemetry.
+
+## Install
+
+You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/). From this
+folder in PowerShell:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$PWD\.venv"
+uv sync
+```
+
+On macOS or Linux, use `export UV_PROJECT_ENVIRONMENT="$PWD/.venv"`.
+
+> **Do not skip the first line if you already use uv elsewhere.** `uv sync`
+> removes packages it does not recognise from the environment it targets. If
+> `UV_PROJECT_ENVIRONMENT` already points to another project, that project's
+> packages would be deleted.
+
+## Open Studio
+
+```
+uv run neuroscope-studio
+```
+
+Then try this:
+
+1. On **Dashboard**, load *Dead neurons*.
+2. On **Training**, press **Start**.
+3. On **Network Inspector**, click an orange triangle to read why it was flagged.
+4. On **Experiments**, choose the flagged neurons to see what disabling them does.
+5. Load *Healthy Two Moons* and train it to compare.
+
+## Use it from Python
+
+```python
+from neuroscope.core import Dense, Network
+from neuroscope.core.datasets import load_dataset
+from neuroscope.monitor import Monitor
+
+data = load_dataset("two_moons", samples=500, noise=0.2, seed=42)
+
+model = Network(input_size=2, seed=42)
+model.add(Dense(16, activation="relu"))
+model.add(Dense(8, activation="relu"))
+model.add(Dense(1, activation="sigmoid"))
+model.compile(optimizer="sgd", loss="binary_crossentropy", learning_rate=0.1)
+
+monitor = Monitor()
+history = model.fit(
+    data.X_train,
+    data.y_train,
+    epochs=100,
+    validation_data=(data.X_val, data.y_val),
+    callbacks=[monitor],
+)
+print(history["val_accuracy"][-1])
+print(monitor.report().summary())
+monitor.export("diagnostics.json")
+```
+
+Complete scripts are in [examples](examples). Run one with
+`uv run python examples/xor.py`.
+
+| Example | Result |
+| --- | --- |
+| `xor.py` | All four inputs correct |
+| `two_moons.py` | 96.8% validation accuracy, no neurons flagged at the end |
+| `dead_neurons.py` | 87.2% validation accuracy, 9 dead neurons flagged |
+
+These use fixed seeds. Results were measured on Windows with Python 3.12 and may
+differ slightly on other systems. The Two Moons validation set has 125 samples,
+so one prediction is worth 0.8 percentage points.
+
+## What it detects
+
+| Detector | Flags | Default |
+| --- | --- | --- |
+| Dead neuron | ReLU neurons that output zero | 99% of samples, 5 epochs |
+| Weight outlier | Weights much larger than the rest of the layer | Robust score above 3.5 and twice the median, 3 epochs |
+| Numerical failure | NaN or infinite values | Immediately |
+
+A flag is a reason to look, not proof of a defect.
+[How detection works](docs/diagnostics/methodology.md) explains the reasoning.
+
+## Limitations
+
+- Networks are fully connected, and Studio's datasets have two features and two
+  classes.
+- Models cannot be saved with their weights yet. Studio saves configurations.
+- Vanishing gradients, exploding gradients, saturation, and redundancy are not
+  detected yet, although the underlying statistics are recorded.
+- In Studio, training advances only while the Training page is open.
+- Network diagrams show at most 16 neurons per layer.
+- The Dockerfile and CI workflow have not been run yet.
+
+## Learn and contribute
+
+- [The mathematics](docs/mathematics/README.md), with worked numbers and links to code
+- [Architecture](ARCHITECTURE.md) and [design decisions](docs/decisions/README.md)
+- [Neuron ablation](docs/diagnostics/ablation.md)
+- [Roadmap](ROADMAP.md), [current status](STATUS.md), and [open tasks](TASKS.md)
+- [Contributing](CONTRIBUTING.md), and [rules for AI agents](AGENTS.md)
+
+No license has been chosen, so no permission to reuse this code is granted yet.

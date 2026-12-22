@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
+
 from neuroscope.contracts import (
     AblatableModel,
     AblationMask,

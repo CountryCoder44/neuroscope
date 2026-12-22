@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
+
 from neuroscope.contracts import Severity
 from neuroscope.monitor.detectors.base import Finding, LayerContext
 

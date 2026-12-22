@@ -41,6 +41,10 @@ extend-exclude = [".worktrees"]
 select = ["E", "F", "I", "B", "UP", "SIM", "NPY", "RUF", "D1"]
 ignore = ["RUF002", "RUF003"]
 
+[tool.ruff.lint.isort]
+# Stated explicitly so that every worktree formats imports the same way.
+known-first-party = ["neuroscope"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["D1"]
 "tests/**" = ["D1"]

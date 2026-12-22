@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from neuroscope.contracts import AblatableModel, InspectableModel
 from neuroscope.core import SGD, Adam, Dense, Network
 from neuroscope.core.optimizers import clip_by_global_norm

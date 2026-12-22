@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import numpy as np
-from neuroscope.contracts import FloatArray
 from numpy.typing import ArrayLike
+
+from neuroscope.contracts import FloatArray
 
 
 def as_features(X: ArrayLike, input_size: int) -> FloatArray:

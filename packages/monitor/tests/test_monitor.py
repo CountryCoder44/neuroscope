@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from monitor_fakes import ScriptedModel, begin, healthy, observation, run_epoch
+
 from neuroscope.contracts import BatchEnd, HealthState, NeuronRef
 from neuroscope.monitor import Monitor
 

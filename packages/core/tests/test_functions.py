@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from neuroscope.core.activations import ACTIVATIONS, sigmoid
 from neuroscope.core.losses import LOSSES
 

@@ -1,5 +1,6 @@
 import numpy as np
 from monitor_fakes import observation
+
 from neuroscope.monitor.statistics import compute_statistics
 
 

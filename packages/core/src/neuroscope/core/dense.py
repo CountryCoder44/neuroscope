@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+
 from neuroscope.contracts import FloatArray
 from neuroscope.core.activations import get_activation
 

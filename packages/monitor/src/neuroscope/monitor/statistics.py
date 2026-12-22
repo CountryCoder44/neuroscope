@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields
 
 import numpy as np
+
 from neuroscope.contracts import FloatArray, LayerInfo, LayerObservation
 
 #: An output this close to a sigmoid or tanh limit counts as saturated, as a

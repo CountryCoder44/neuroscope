@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
+
 from neuroscope.contracts import FloatArray
 from neuroscope.core.activations import Activation
 

@@ -1,0 +1,144 @@
+"""Everything needed to reproduce a Studio run, as plain data."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field, replace
+from typing import Any
+
+from neuroscope.core import LOSSES, OPTIMIZERS, Dense, Network
+from neuroscope.core.datasets import DATASETS, Dataset, load_dataset
+from neuroscope.monitor import (
+    DeadNeuronDetector,
+    Monitor,
+    NumericalFailureDetector,
+    WeightOutlierDetector,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class LayerConfig:
+    """One hidden layer."""
+
+    units: int = 8
+    activation: str = "relu"
+    bias_init: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class DataConfig:
+    """Arguments of ``load_dataset``."""
+
+    name: str = "two_moons"
+    samples: int = 500
+    noise: float = 0.2
+    seed: int = 42
+    validation_split: float = 0.25
+    normalize: bool = True
+
+    def load(self) -> Dataset:
+        """Create the dataset."""
+        return load_dataset(**asdict(self))
+
+
+@dataclass(frozen=True, slots=True)
+class MonitorConfig:
+    """The diagnostic settings exposed in Studio."""
+
+    interval: int = 1
+    sample_size: int = 256
+    dead_threshold: float = 0.99
+    dead_patience: int = 5
+    outlier_threshold: float = 3.5
+
+    def build(self) -> Monitor:
+        """Create a monitor with these settings."""
+        return Monitor(
+            interval=self.interval,
+            sample_size=self.sample_size,
+            detectors=(
+                DeadNeuronDetector(self.dead_threshold, self.dead_patience),
+                WeightOutlierDetector(self.outlier_threshold),
+                NumericalFailureDetector(),
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class RunConfig:
+    """A complete, reproducible run.
+
+    Every built-in dataset is two-class with two features, so networks have
+    two inputs and one sigmoid output.
+    """
+
+    data: DataConfig = field(default_factory=DataConfig)
+    hidden: tuple[LayerConfig, ...] = (LayerConfig(16), LayerConfig(8))
+    optimizer: str = "sgd"
+    loss: str = "binary_crossentropy"
+    learning_rate: float = 0.1
+    batch_size: int = 32
+    epochs: int = 100
+    seed: int = 42
+
+    def __post_init__(self) -> None:
+        """Reject settings that cannot be trained."""
+        if self.data.name not in DATASETS:
+            raise ValueError(f"Unknown dataset {self.data.name!r}.")
+        if self.optimizer not in OPTIMIZERS:
+            raise ValueError(f"Unknown optimizer {self.optimizer!r}.")
+        if self.loss not in LOSSES:
+            raise ValueError(f"Unknown loss {self.loss!r}.")
+        if self.batch_size < 1 or self.epochs < 1:
+            raise ValueError("Batch size and epochs must be at least 1.")
+        self.build()  # Core validates layers and the learning rate.
+
+    def build(self) -> Network:
+        """Create the compiled, untrained network."""
+        network = Network(input_size=2, seed=self.seed)
+        for layer in self.hidden:
+            network.add(Dense(layer.units, layer.activation, bias_init=layer.bias_init))
+        network.add(Dense(1, "sigmoid"))
+        network.compile(self.optimizer, self.loss, self.learning_rate)
+        return network
+
+    def to_json(self) -> str:
+        """Serialize to readable JSON."""
+        return json.dumps(asdict(self), indent=2)
+
+    @classmethod
+    def from_json(cls, text: str) -> RunConfig:
+        """Load a configuration, raising ``ValueError`` if it is invalid."""
+        try:
+            raw: dict[str, Any] = json.loads(text)
+            data = DataConfig(**raw.pop("data"))
+            hidden = tuple(LayerConfig(**layer) for layer in raw.pop("hidden"))
+            return cls(data=data, hidden=hidden, **raw)
+        except (KeyError, TypeError, AttributeError) as error:
+            raise ValueError(f"Not a NeuroScope configuration: {error}") from error
+
+
+HEALTHY = RunConfig()
+PRESETS: dict[str, tuple[str, RunConfig]] = {
+    "Healthy Two Moons": (
+        "A small ReLU network that learns the task and ends with no flagged "
+        "neurons. One goes almost silent early on, then recovers.",
+        HEALTHY,
+    ),
+    "Dead neurons": (
+        "The same network, but every first-layer bias starts at -3. Some "
+        "neurons never activate, so they never learn.",
+        replace(HEALTHY, hidden=(LayerConfig(16, bias_init=-3.0), LayerConfig(8))),
+    ),
+    "XOR": (
+        "Four points that no straight line can separate.",
+        RunConfig(
+            data=DataConfig("xor"),
+            hidden=(LayerConfig(8, "tanh"),),
+            optimizer="adam",
+            learning_rate=0.05,
+            batch_size=4,
+            epochs=300,
+        ),
+    ),
+}

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from monitor_fakes import healthy, observation
+
 from neuroscope.contracts import BatchEnd, LayerObservation, Severity
 from neuroscope.monitor import (
     DeadNeuronDetector,

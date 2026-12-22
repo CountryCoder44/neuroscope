@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from numpy.typing import ArrayLike
+
 from neuroscope.contracts import (
     AblationMask,
     FloatArray,
@@ -20,7 +22,6 @@ from neuroscope.core.metrics import binary_accuracy
 from neuroscope.core.optimizers import Optimizer, make_optimizer
 from neuroscope.core.trainer import EarlyStopping, History, Trainer
 from neuroscope.core.validation import as_features, as_targets
-from numpy.typing import ArrayLike
 
 
 class Network:
@@ -173,7 +174,8 @@ class Network:
         """Return the loss, plus accuracy for binary classification."""
         features, targets = self._data(X, y)
         outputs = self.predict(features)
-        results = {"loss": self.loss.value(targets, outputs)}
+        with np.errstate(over="ignore", invalid="ignore"):  # Trainer checks this.
+            results = {"loss": self.loss.value(targets, outputs)}
         if self.loss.name == "binary_crossentropy":
             results["accuracy"] = binary_accuracy(targets, outputs)
         return results

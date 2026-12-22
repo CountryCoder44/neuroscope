@@ -1,0 +1,158 @@
+"""Compare runs, and measure what individual neurons contribute."""
+
+import plotly.graph_objects as go
+import streamlit as st
+
+from neuroscope.contracts import NeuronRef
+from neuroscope.monitor.ablation import AblationResult, AblationStudy
+from neuroscope.studio import state, theme
+from neuroscope.studio.charts.training import LAYER_COLORS
+from neuroscope.studio.components import metric_row, needs_training, number, show
+from neuroscope.studio.session import TrainingSession
+
+MAX_RUNS = len(LAYER_COLORS)
+
+
+def render() -> None:
+    """Draw the page."""
+    ablation, comparison = st.tabs(["Disable neurons", "Compare runs"])
+    with ablation:
+        _ablation(state.session())
+    with comparison:
+        _comparison(state.session())
+
+
+def _ablation(run: TrainingSession) -> None:
+    st.caption(
+        "Disabling a neuron replaces its output with zero for one prediction. "
+        "The network itself is never changed."
+    )
+    if needs_training(run):
+        return
+    layers = run.network.layer_info()
+    hidden = [
+        NeuronRef(layer.index, j)
+        for layer in layers
+        if not layer.is_output
+        for j in range(layer.units)
+    ]
+    if not hidden:
+        st.info("This network has no hidden neurons to disable.")
+        return
+    flagged = tuple(r for r in run.monitor.report().flagged_neurons() if r in hidden)
+    left, right, _ = st.columns([1, 1, 3])
+    if left.button("Choose flagged neurons", disabled=not flagged):
+        state.set_disabled(flagged)
+        st.rerun()
+    if right.button("Clear", disabled=not state.disabled()):
+        state.set_disabled(())
+        st.rerun()
+    chosen = tuple(
+        st.multiselect(
+            "Neurons to disable",
+            hidden,
+            state.disabled(),
+            format_func=lambda r: f"Layer {r.layer}, neuron {r.neuron}",
+        )
+    )
+    if chosen != state.disabled():
+        state.set_disabled(chosen)
+        st.rerun()
+    study = AblationStudy(
+        run.network,
+        run.data.X_val,
+        run.data.y_val,
+        loss=run.network.loss.value,
+        task="binary",
+    )
+    if chosen:
+        _result(study.ablate(chosen))
+    st.subheader("Every hidden neuron, one at a time")
+    if st.button("Measure all"):
+        st.dataframe([_row(r) for r in study.ablate_each()], hide_index=True)
+
+
+def _result(result: AblationResult) -> None:
+    metric_row(
+        {
+            "Validation accuracy": f"{number(result.baseline_accuracy, True)} → "
+            f"{number(result.ablated_accuracy, True)}",
+            "Validation loss": f"{number(result.baseline_loss)} → "
+            f"{number(result.ablated_loss)}",
+            "Predictions that changed class": number(
+                result.class_change_fraction, True
+            ),
+            "Confidence": f"{number(result.baseline_confidence, True)} → "
+            f"{number(result.ablated_confidence, True)}",
+        }
+    )
+    for warning in result.warnings:
+        st.caption(f"Note: {warning}")
+
+
+def _row(result: AblationResult) -> dict[str, object]:
+    (ref,) = result.neurons
+    return {
+        "Layer": ref.layer,
+        "Neuron": ref.neuron,
+        "Accuracy change": result.accuracy_delta,
+        "Loss change": result.loss_delta,
+        "Mean prediction change": result.mean_absolute_prediction_change,
+        "Classes changed": result.class_change_fraction,
+    }
+
+
+def _comparison(run: TrainingSession) -> None:
+    runs = state.saved_runs()
+    left, right = st.columns([3, 1], vertical_alignment="bottom")
+    name = left.text_input("Name", f"Run {len(runs) + 1}")
+    if right.button(
+        "Save current run",
+        disabled=not run.metrics or len(runs) >= MAX_RUNS,
+        help=f"Up to {MAX_RUNS} runs, kept until you close Studio",
+    ):
+        runs.append(
+            state.SavedRun(
+                name=name,
+                config=run.config,
+                epochs=run.trainer.epoch,
+                metrics=dict(run.metrics),
+                val_loss=run.trainer.history["val_loss"],
+                flagged=len(run.monitor.report().flagged_neurons()),
+            )
+        )
+        st.rerun()
+    if not runs:
+        st.info("Train a network, then save it here to compare it with others.")
+        return
+    st.dataframe(
+        [
+            {
+                "Name": r.name,
+                "Dataset": r.config.data.name,
+                "Hidden layers": ", ".join(
+                    f"{h.units} {h.activation}" for h in r.config.hidden
+                ),
+                "Optimizer": r.config.optimizer,
+                "Learning rate": r.config.learning_rate,
+                "Epochs": r.epochs,
+                "Validation accuracy": number(r.metrics.get("val_accuracy"), True),
+                "Validation loss": r.metrics.get("val_loss"),
+                "Flagged neurons": r.flagged,
+            }
+            for r in runs
+        ],
+        hide_index=True,
+    )
+    figure = go.Figure()
+    for r, color in zip(runs, LAYER_COLORS, strict=False):
+        figure.add_scatter(
+            x=list(range(1, len(r.val_loss) + 1)),
+            y=r.val_loss,
+            name=r.name,
+            mode="lines",
+            line={"color": color, "width": 2},
+        )
+    figure.update_layout(hovermode="x unified", showlegend=True)
+    figure.update_xaxes(title="Epoch")
+    show(theme.style(figure, "Validation loss"), "comparison")

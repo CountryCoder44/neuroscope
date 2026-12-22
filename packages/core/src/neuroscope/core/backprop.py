@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+
 from neuroscope.contracts import AblationMask, FloatArray
 from neuroscope.core.activations import get_activation
 

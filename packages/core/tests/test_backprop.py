@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from neuroscope.core import ACTIVATIONS, Dense, Network
 
 
