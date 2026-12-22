@@ -2,7 +2,12 @@
 
 from neuroscope.monitor.detectors import (
     DeadNeuronDetector,
+    ExplodingGradientDetector,
+    InactiveNeuronDetector,
     NumericalFailureDetector,
+    RedundantNeuronDetector,
+    SaturatedNeuronDetector,
+    VanishingGradientDetector,
     WeightOutlierDetector,
     default_detectors,
 )
@@ -18,11 +23,16 @@ __all__ = [
     "STATISTICS",
     "DeadNeuronDetector",
     "DiagnosticReport",
+    "ExplodingGradientDetector",
+    "InactiveNeuronDetector",
     "LayerStatistics",
     "Monitor",
     "NetworkSnapshot",
     "NeuronHealth",
     "NumericalFailureDetector",
+    "RedundantNeuronDetector",
+    "SaturatedNeuronDetector",
+    "VanishingGradientDetector",
     "WeightOutlierDetector",
     "default_detectors",
 ]

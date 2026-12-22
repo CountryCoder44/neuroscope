@@ -30,7 +30,7 @@ def test_two_moons_is_accurate_and_healthy(runs: dict[str, TrainingSession]) -> 
     run = runs["Healthy Two Moons"]
     assert run.metrics["val_accuracy"] >= 0.9
     report = run.monitor.report()
-    assert not report.active
+    assert not report.flagged_neurons()
     # One neuron is briefly near-silent early in training and then recovers.
     states = [h.state for h in report.health.values()]
     assert states.count(HealthState.HEALTHY) == 24

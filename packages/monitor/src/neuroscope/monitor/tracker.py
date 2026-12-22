@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
-from neuroscope.contracts import Anomaly
+from neuroscope.contracts import Anomaly, Severity
 from neuroscope.monitor.detectors.base import Finding, FindingKey
 
 
 @dataclass(slots=True)
 class _Condition:
     first_epoch: int
+    severity: Severity
     last_epoch: int = 0
     streak: int = 0
     clean: int = 0
@@ -36,8 +37,12 @@ class AnomalyTracker:
 
     @property
     def pending(self) -> set[FindingKey]:
-        """Conditions present but not yet flagged."""
-        return {k for k, c in self._conditions.items() if c.event is None}
+        """Conditions that will be flagged if they last."""
+        return {
+            k
+            for k, c in self._conditions.items()
+            if c.event is None and c.severity > Severity.INFORMATIONAL
+        }
 
     def update(self, epoch: int, findings: Iterable[Finding]) -> None:
         """Record everything found in one diagnostic epoch.
@@ -56,7 +61,10 @@ class AnomalyTracker:
         self._observe(epoch, finding, batch)
 
     def _observe(self, epoch: int, finding: Finding, batch: int | None = None) -> None:
-        c = self._conditions.setdefault(finding.key, _Condition(first_epoch=epoch))
+        c = self._conditions.setdefault(
+            finding.key, _Condition(epoch, finding.severity)
+        )
+        c.severity = finding.severity
         if c.last_epoch != epoch:  # A failure can be seen twice in one epoch.
             c.streak += 1
         c.last_epoch = epoch

@@ -11,9 +11,13 @@ from neuroscope.core.datasets import DATASETS, Dataset, load_dataset
 from neuroscope.monitor import (
     DeadNeuronDetector,
     Monitor,
-    NumericalFailureDetector,
+    RedundantNeuronDetector,
     WeightOutlierDetector,
+    default_detectors,
 )
+from neuroscope.monitor.detectors import Detector
+
+DETECTORS = tuple(d.name for d in default_detectors())
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,17 +54,27 @@ class MonitorConfig:
     dead_threshold: float = 0.99
     dead_patience: int = 5
     outlier_threshold: float = 3.5
+    correlation_threshold: float = 0.98
+    enabled: tuple[str, ...] = DETECTORS
 
     def build(self) -> Monitor:
         """Create a monitor with these settings."""
+        custom: dict[str, Detector] = {
+            d.name: d
+            for d in (
+                DeadNeuronDetector(self.dead_threshold, self.dead_patience),
+                WeightOutlierDetector(self.outlier_threshold),
+                RedundantNeuronDetector(self.correlation_threshold),
+            )
+        }
         return Monitor(
             interval=self.interval,
             sample_size=self.sample_size,
-            detectors=(
-                DeadNeuronDetector(self.dead_threshold, self.dead_patience),
-                WeightOutlierDetector(self.outlier_threshold),
-                NumericalFailureDetector(),
-            ),
+            detectors=[
+                custom.get(d.name, d)
+                for d in default_detectors()
+                if d.name in self.enabled
+            ],
         )
 
 

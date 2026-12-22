@@ -6,8 +6,9 @@ import numpy as np
 import pytest
 from monitor_fakes import ScriptedModel, begin, healthy, observation, run_epoch
 
-from neuroscope.contracts import BatchEnd, HealthState, NeuronRef
+from neuroscope.contracts import BatchEnd, HealthState, NeuronRef, Severity
 from neuroscope.monitor import Monitor
+from neuroscope.monitor.detectors import Finding, LayerContext
 
 DEAD = NeuronRef(0, 3)
 
@@ -153,3 +154,39 @@ def test_summary_describes_the_problem() -> None:
     summary = monitor.report().summary()
     assert "7 healthy, 1 flagged" in summary
     assert "Layer 0, neuron 3: dead_neuron since epoch 1" in summary
+
+
+def test_informational_findings_do_not_flag_a_neuron() -> None:
+    a = healthy()
+    a[:, 3] = 2 * a[:, 5]
+    model = ScriptedModel(observation(a))
+    monitor = Monitor()
+    begin(monitor, model)
+    for epoch in range(1, 7):
+        run_epoch(monitor, model, epoch)
+        assert state(monitor) is not HealthState.MONITORING
+    report = monitor.report()
+    assert [x.detector for x in report.active] == ["redundant_neuron"] * 2
+    assert not report.flagged_neurons()
+    assert report.health[DEAD].state is HealthState.HEALTHY
+    assert report.health[DEAD].severity is Severity.INFORMATIONAL
+    assert "2 notes" in report.summary()
+
+
+def test_detectors_receive_recent_history() -> None:
+    seen: list[int] = []
+
+    class Spy:
+        name, patience = "spy", 1
+
+        def detect(self, layer: LayerContext) -> list[Finding]:
+            seen.append(len(layer.earlier))
+            assert layer.network == (layer.statistics,)
+            return []
+
+    good, _ = layers()
+    monitor = Monitor(detectors=[Spy()])
+    begin(monitor, good)
+    for epoch in range(1, 24):
+        run_epoch(monitor, good, epoch)
+    assert seen == [*range(20), 20, 20, 20]

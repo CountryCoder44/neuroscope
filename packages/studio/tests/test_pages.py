@@ -70,7 +70,7 @@ def test_training_controls() -> None:
 def test_diagnostics_explains_dead_neurons(dead: TrainingSession) -> None:
     app = page("diagnostics", dead)
     tiles = {m.label: m.value for m in app.metric}
-    assert int(tiles["Dead neurons"]) > 0
+    assert int(tiles["Dead"]) > 0
     assert any("output zero for 100.0%" in m.value for m in app.markdown)
 
 

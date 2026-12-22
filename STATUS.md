@@ -15,9 +15,9 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 99 passed |
+| Core, Contracts, Monitor | 147 passed |
 | Studio | 43 passed |
-| Integration and acceptance | 16 passed |
+| Integration and acceptance | 19 passed |
 | MyPy (strict) and Ruff | No errors |
 
 | Demonstration | Result |
@@ -39,5 +39,5 @@ seeds solved it.
 
 ## Next
 
-1. NS-204, so that detectors can use history. It unblocks NS-203 and NS-205.
-2. NS-201 and NS-202, NS-302 and NS-303, and NS-403 can all start now, in parallel.
+1. Review and merge NS-302, saving and loading models (in progress with Codex).
+2. NS-205, NS-303, NS-401, and NS-403 can all start now, in parallel.

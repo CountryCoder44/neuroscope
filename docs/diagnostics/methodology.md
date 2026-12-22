@@ -14,7 +14,7 @@ A detector's finding is not a flag yet. It must persist first:
 | Monitoring | A condition is present but has not lasted long enough |
 | Flagged | It lasted long enough |
 | Recovered | It was flagged, then clear for 2 diagnostic epochs in a row |
-| Healthy | Nothing found |
+| Healthy | Nothing found, or only informational notes |
 
 A neuron is not called healthy until every detector has had time to act.
 
@@ -59,6 +59,40 @@ Only large weights are flagged. In the 48 runs above, this detector raised 16 fl
 Large weights often mean a neuron learned something important, so the severity is
 *Review*.
 
+## Saturated neurons
+
+Near the limits of sigmoid and tanh the curve is flat, so the gradient is tiny. A hidden
+neuron is flagged when at least 95% of its outputs are within 5% of a limit. Always the
+same limit is a *Warning*. Using both limits is a *Review*, because it may be a useful
+switch. Output neurons are skipped: a confident classifier should output values near 0
+and 1.
+
+## Inactive and redundant neurons
+
+An **inactive** neuron's output varies by less than 1% of its size, so it acts like an
+extra bias.
+
+A **redundant** neuron has a correlation of at least 0.98, or at most -0.98, with another
+in its layer. Dead and nearly constant neurons are left out, since their correlation would
+be meaningless. In 16 ReLU runs that all reached at least 96% accuracy, there were about 5
+redundant neurons per network. Because this is normal, it is reported as
+*Informational* and does not flag the neuron.
+
+## Vanishing and exploding gradients
+
+These describe whole layers, using the root mean square gradient per parameter so that
+layers of different sizes compare fairly.
+
+- **Vanishing:** under 1/1000 of the largest layer's gradient. The comparison is with
+  other layers because every gradient becomes small once a network has converged, and that
+  is not a problem.
+- **Exploding:** more than 10 times the layer's recent median, and above where that window
+  started. Or, more than 10 times the layer's typical weight.
+
+In 40 ordinary runs (ReLU, Leaky ReLU, tanh, and shallow sigmoid), neither fired. In ten
+sigmoid networks with six hidden layers, vanishing gradients were flagged in 8, always in
+the layers furthest from the loss.
+
 ## Numerical failures
 
 NaN and infinite values are flagged as *Critical* at once. Bad values spread forward
@@ -67,5 +101,7 @@ through a network, so look at the earliest affected layer first.
 ## Limits
 
 - The diagnostic sample can miss rare inputs that a neuron responds to.
+- If every layer stops learning together, no layer stands out, so vanishing gradients are
+  not flagged. Check the loss as well.
 - Thresholds are conventions, not laws. All of them can be changed.
 - Suggested causes are general possibilities, not a diagnosis of your network.

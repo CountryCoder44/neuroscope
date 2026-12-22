@@ -1,6 +1,7 @@
 """Everything Monitor has flagged."""
 
 import tempfile
+from collections import Counter
 from functools import partial
 from pathlib import Path
 
@@ -33,15 +34,27 @@ def render() -> None:
             "Monitored neurons": len(states),
             "Healthy": states.count(HealthState.HEALTHY),
             "Flagged neurons": len(report.flagged_neurons()),
-            "Dead neurons": sum(a.detector == "dead_neuron" for a in report.active),
             "Critical": sum(a.severity is Severity.CRITICAL for a in report.active),
             "Anomaly events": len(report.anomalies),
         }
     )
+    found = Counter(a.detector for a in report.active)
+    metric_row(
+        {
+            "Dead": found["dead_neuron"],
+            "Saturated": found["saturated_neuron"],
+            "Inactive": found["inactive_neuron"],
+            "Potentially redundant": found["redundant_neuron"],
+            "Weight outliers": found["weight_outlier"],
+            "Gradient anomalies": found["vanishing_gradient"]
+            + found["exploding_gradient"],
+        }
+    )
     st.caption(
         "Flagged neurons are counted once each. Events include every separate "
-        "occurrence, including recovered ones. A flag is a reason to look, not "
-        "proof that something is wrong."
+        "occurrence, including recovered ones. Informational "
+        "notes do not flag a neuron. A flag is a reason to look, not proof that "
+        "something is wrong."
     )
     if HealthState.INSUFFICIENT_DATA in states:
         st.info(

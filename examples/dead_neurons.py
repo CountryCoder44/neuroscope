@@ -29,5 +29,5 @@ print(f"\n{report.active[0].explanation}\n")
 study = AblationStudy(
     model, data.X_val, data.y_val, loss=model.loss.value, task="binary"
 )
-result = study.ablate_flagged(report.active)
+result = study.ablate(report.flagged_neurons())
 print(f"Loss change when all flagged neurons are disabled: {result.loss_delta:+.6f}")

@@ -49,3 +49,9 @@ Studio needs for pausing.
 Adam, momentum, and the extra activations are small and appear in the target API.
 Exports, recovery tracking, and ablation were cheap to include or were built in
 parallel.
+
+## 9. Informational findings do not flag a neuron
+
+Measured on healthy networks, redundant neurons are common. Counting them as flagged would
+hide the neurons that need attention, so only *Review* severity and above does that.
+Informational notes stay visible in reports and in blue in Studio.

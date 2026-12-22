@@ -17,6 +17,7 @@ from neuroscope.contracts import (
     LayerInfo,
     NetworkObservation,
     NeuronRef,
+    Severity,
     TrainBegin,
 )
 from neuroscope.monitor.detectors import (
@@ -30,6 +31,9 @@ from neuroscope.monitor.export import export
 from neuroscope.monitor.report import DiagnosticReport, NeuronHealth
 from neuroscope.monitor.statistics import NetworkSnapshot, compute_statistics
 from neuroscope.monitor.tracker import AnomalyTracker
+
+#: How many earlier snapshots detectors can compare with.
+RECENT_EPOCHS = 20
 
 
 class Monitor(Callback):
@@ -132,15 +136,22 @@ class Monitor(Callback):
             )
             for layer, before in zip(observation.layers, previous, strict=True)
         )
+        recent = list(self.history)[-RECENT_EPOCHS:]
         self.history.append(
             NetworkSnapshot(event.epoch, statistics, dict(event.metrics))
         )
         findings = [
             finding
-            for layer, stats in zip(observation.layers, statistics, strict=True)
+            for i, layer in enumerate(observation.layers)
             for detector in self.detectors
             for finding in detector.detect(
-                LayerContext(layer, stats, len(X) >= self.min_samples)
+                LayerContext(
+                    observation=layer,
+                    statistics=statistics[i],
+                    enough_samples=len(X) >= self.min_samples,
+                    network=statistics,
+                    earlier=tuple(s.layers[i] for s in recent),
+                )
             )
         ]
         if self._batch_failure:
@@ -167,7 +178,11 @@ class Monitor(Callback):
     def _health(self) -> dict[NeuronRef, NeuronHealth]:
         events = self._tracker.events
         pending = {(k.layer, k.neuron) for k in self._tracker.pending}
-        recovered = {(a.layer, a.neuron) for a in events if not a.active}
+        recovered = {
+            (a.layer, a.neuron)
+            for a in events
+            if not a.active and a.severity > Severity.INFORMATIONAL
+        }
         # A neuron is not called healthy until every detector has had time to act.
         settled = self._diagnosed >= max(
             (d.patience for d in self.detectors), default=1
@@ -187,8 +202,9 @@ class Monitor(Callback):
                     for a in events
                     if a.active and ref == (a.layer, a.neuron)
                 ]
-                if active:
-                    health[ref] = NeuronHealth(HealthState.FLAGGED, max(active))
+                worst = max(active, default=None)
+                if worst is not None and worst > Severity.INFORMATIONAL:
+                    health[ref] = NeuronHealth(HealthState.FLAGGED, worst)
                 elif ref in pending:
                     health[ref] = NeuronHealth(HealthState.MONITORING)
                 elif not enough:
@@ -196,5 +212,5 @@ class Monitor(Callback):
                 elif ref in recovered:
                     health[ref] = NeuronHealth(HealthState.RECOVERED)
                 else:
-                    health[ref] = NeuronHealth(HealthState.HEALTHY)
+                    health[ref] = NeuronHealth(HealthState.HEALTHY, worst)
         return health

@@ -93,6 +93,11 @@ so one prediction is worth 0.8 percentage points.
 | Detector | Flags | Default |
 | --- | --- | --- |
 | Dead neuron | ReLU neurons that output zero | 99% of samples, 5 epochs |
+| Saturated neuron | Hidden sigmoid or tanh neurons stuck near a limit | 95% of samples, 5 epochs |
+| Inactive neuron | Nearly the same output for every sample | Under 1% variation, 5 epochs |
+| Redundant neuron | Neurons that mirror another in their layer (informational) | Correlation of 0.98, 5 epochs |
+| Vanishing gradient | Layers learning far slower than the rest | Under 1/1000 of the largest, 5 epochs |
+| Exploding gradient | Sudden or extreme gradients | 10 times the recent median or the weights, 2 epochs |
 | Weight outlier | Weights much larger than the rest of the layer | Robust score above 3.5 and twice the median, 3 epochs |
 | Numerical failure | NaN or infinite values | Immediately |
 
@@ -104,8 +109,7 @@ A flag is a reason to look, not proof of a defect.
 - Networks are fully connected, and Studio's datasets have two features and two
   classes.
 - Models cannot be saved with their weights yet. Studio saves configurations.
-- Vanishing gradients, exploding gradients, saturation, and redundancy are not
-  detected yet, although the underlying statistics are recorded.
+- Dominant and unstable neurons are not detected yet.
 - In Studio, training advances only while the Training page is open.
 - Network diagrams show at most 16 neurons per layer.
 - The Dockerfile and CI workflow have not been run yet.

@@ -7,22 +7,43 @@ from neuroscope.monitor.detectors.base import (
     LayerContext,
 )
 from neuroscope.monitor.detectors.dead_neuron import DeadNeuronDetector
+from neuroscope.monitor.detectors.gradients import (
+    ExplodingGradientDetector,
+    VanishingGradientDetector,
+)
+from neuroscope.monitor.detectors.inactive import InactiveNeuronDetector
 from neuroscope.monitor.detectors.numerical import NumericalFailureDetector
+from neuroscope.monitor.detectors.redundant import RedundantNeuronDetector
+from neuroscope.monitor.detectors.saturated import SaturatedNeuronDetector
 from neuroscope.monitor.detectors.weight_outlier import WeightOutlierDetector
 
 
 def default_detectors() -> tuple[Detector, ...]:
     """Return every detector with its default configuration."""
-    return (DeadNeuronDetector(), WeightOutlierDetector(), NumericalFailureDetector())
+    return (
+        DeadNeuronDetector(),
+        SaturatedNeuronDetector(),
+        InactiveNeuronDetector(),
+        RedundantNeuronDetector(),
+        WeightOutlierDetector(),
+        VanishingGradientDetector(),
+        ExplodingGradientDetector(),
+        NumericalFailureDetector(),
+    )
 
 
 __all__ = [
     "DeadNeuronDetector",
     "Detector",
+    "ExplodingGradientDetector",
     "Finding",
     "FindingKey",
+    "InactiveNeuronDetector",
     "LayerContext",
     "NumericalFailureDetector",
+    "RedundantNeuronDetector",
+    "SaturatedNeuronDetector",
+    "VanishingGradientDetector",
     "WeightOutlierDetector",
     "default_detectors",
 ]

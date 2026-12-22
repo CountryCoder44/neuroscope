@@ -50,11 +50,17 @@ class LayerContext:
 
     ``enough_samples`` is false when the diagnostic sample is too small to
     support conclusions about activations.
+
+    ``network`` holds this epoch's statistics for every layer, in forward
+    order. ``earlier`` holds this layer's statistics at recent diagnostic
+    epochs, oldest first, without the current one.
     """
 
     observation: LayerObservation
     statistics: LayerStatistics
     enough_samples: bool
+    network: tuple[LayerStatistics, ...] = ()
+    earlier: tuple[LayerStatistics, ...] = ()
 
 
 class Detector(Protocol):

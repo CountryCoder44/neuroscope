@@ -6,11 +6,7 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-201 | Saturated neuron detector (in progress) | Lead | High | |
-| NS-202 | Redundant and inactive neuron detectors (in progress) | Lead | High | |
-| NS-203 | Vanishing and exploding gradient detectors (in progress) | Lead | High | NS-204 |
-| NS-204 | Give detectors access to earlier snapshots (in progress) | Lead | High | |
-| NS-205 | Dominant and unstable neuron detectors | Agent 2 | Medium | NS-204 |
+| NS-205 | Dominant and unstable neuron detectors | Agent 2 | Medium | |
 | NS-302 | Save and load models with weights (in progress) | Codex | High | |
 | NS-303 | Softmax and categorical cross-entropy | Agent 1 | High | |
 | NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | NS-303 |
@@ -27,15 +23,6 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 Every task also needs tests, passing checks, and updated documentation.
 
-- **NS-201** Flags sigmoid and tanh neurons that stay near their limits. Skips other
-  activations. Uses `saturation_fraction`. Decides how to treat a confident output
-  neuron, which is saturated for a good reason.
-- **NS-202** Finds pairs in one layer with absolute correlation of at least 0.98.
-  Ignores constant activations. Reports low-variance neurons separately, without
-  repeating a dead-neuron flag.
-- **NS-203** Compares gradients with the layer's own history and with other layers.
-  A network that has converged, whose gradients are naturally small, is not flagged.
-- **NS-204** `LayerContext` provides earlier snapshots. Existing detectors are unchanged.
 - **NS-205** Dominance measures a neuron's share of downstream input. Instability needs
   several diagnostic epochs of history.
 - **NS-302** `save` and `Network.load` give bit-identical predictions. Files have a
@@ -62,3 +49,4 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-104 | Studio | Agent 3 |
 | NS-105 | Tests, examples, and documentation | Agent 4 |
 | NS-301 | Neuron ablation | Codex |
+| NS-201 to NS-204 | Saturated, inactive, redundant, and gradient detectors, with history | Lead |
