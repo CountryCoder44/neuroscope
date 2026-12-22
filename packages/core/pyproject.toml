@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "neuroscope-core"
+version = "0.1.0"
+description = "Neural networks implemented directly in NumPy"
+requires-python = ">=3.11"
+dependencies = ["neuroscope-contracts", "numpy>=1.26"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/neuroscope"]
