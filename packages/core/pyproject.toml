@@ -11,3 +11,6 @@ dependencies = ["neuroscope-contracts", "numpy>=1.26"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/neuroscope"]
+
+[project.optional-dependencies]
+datasets = ["scikit-learn>=1.5"]
