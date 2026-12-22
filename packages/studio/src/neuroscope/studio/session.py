@@ -6,6 +6,7 @@ import time
 from enum import StrEnum
 
 from neuroscope.contracts import NetworkObservation
+from neuroscope.core import Network
 from neuroscope.studio.config import MonitorConfig, RunConfig
 
 
@@ -25,12 +26,21 @@ class TrainingSession:
     slices between reruns. Pausing is simply not asking for the next slice.
     """
 
-    def __init__(self, config: RunConfig, monitoring: MonitorConfig) -> None:
-        """Build everything from configuration."""
+    def __init__(
+        self,
+        config: RunConfig,
+        monitoring: MonitorConfig,
+        network: Network | None = None,
+    ) -> None:
+        """Build everything from configuration.
+
+        A saved ``network`` keeps its weights and is examined straight away,
+        so it can be explored without training.
+        """
         self.config = config
         self.monitoring = monitoring
         self.data = config.data.load()
-        self.network = config.build()
+        self.network = network or config.build()
         self.monitor = monitoring.build()
         self.trainer = self.network.trainer(
             self.data.X_train,
@@ -40,6 +50,14 @@ class TrainingSession:
             validation_data=(self.data.X_val, self.data.y_val),
             callbacks=[self.monitor],
         )
+        self._saved_metrics: dict[str, float] = {}
+        if network is not None:
+            self.monitor.examine(network, self.data.X_train, self.data.y_train)
+            train = network.evaluate(self.data.X_train, self.data.y_train)
+            validation = network.evaluate(self.data.X_val, self.data.y_val)
+            self._saved_metrics = train | {
+                f"val_{name}": value for name, value in validation.items()
+            }
         self.training_seconds = 0.0
         self._running = False
 
@@ -54,9 +72,9 @@ class TrainingSession:
 
     @property
     def metrics(self) -> dict[str, float]:
-        """The latest epoch's metrics, or nothing before training."""
+        """The latest metrics, or nothing for a new, untrained network."""
         epochs = self.trainer.history.epochs
-        return epochs[-1] if epochs else {}
+        return epochs[-1] if epochs else self._saved_metrics
 
     def start(self) -> None:
         """Start or resume."""

@@ -14,6 +14,7 @@ from neuroscope.contracts import (
     EpochEnd,
     FloatArray,
     HealthState,
+    InspectableModel,
     LayerInfo,
     NetworkObservation,
     NeuronRef,
@@ -97,6 +98,15 @@ class Monitor(Callback):
         self._previous: NetworkObservation | None = None
         self._batch_failure: Finding | None = None
         self._diagnosed = 0
+
+    def examine(self, model: InspectableModel, X: FloatArray, y: FloatArray) -> None:
+        """Take one snapshot of a model that is not being trained.
+
+        Replaces any earlier history. One snapshot gives full statistics, but
+        conditions that must last several epochs are not flagged.
+        """
+        self.on_train_begin(TrainBegin(model, X, y, epochs=0, batch_size=len(X)))
+        self.on_epoch_end(EpochEnd(model, 0, {}, float("nan"), lambda: None))
 
     def on_train_begin(self, event: TrainBegin) -> None:
         """Forget earlier runs and choose the diagnostic sample."""

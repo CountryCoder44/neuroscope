@@ -108,7 +108,7 @@ def _comparison(run: TrainingSession) -> None:
     name = left.text_input("Name", f"Run {len(runs) + 1}")
     if right.button(
         "Save current run",
-        disabled=not run.metrics or len(runs) >= MAX_RUNS,
+        disabled=not run.trainer.epoch or len(runs) >= MAX_RUNS,
         help=f"Up to {MAX_RUNS} runs, kept until you close Studio",
     ):
         runs.append(

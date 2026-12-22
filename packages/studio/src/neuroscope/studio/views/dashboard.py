@@ -2,10 +2,11 @@
 
 import streamlit as st
 
-from neuroscope.studio import state
+from neuroscope.studio import model_files, state
 from neuroscope.studio.charts.network import network_figure
 from neuroscope.studio.components import metric_row, number, show
 from neuroscope.studio.config import PRESETS
+from neuroscope.studio.session import TrainingSession
 
 
 def render() -> None:
@@ -34,4 +35,28 @@ def render() -> None:
                 state.new_session(config)
                 st.toast(f"Loaded {name}. Open Training to start it.")
                 st.rerun()
+    _model_files(run)
     show(network_figure(run.observe(), report.health), "dashboard_network")
+
+
+def _model_files(run: TrainingSession) -> None:
+    st.subheader("Model files")
+    save, load = st.columns(2, gap="large")
+    save.caption("Saves the current network with its weights and settings.")
+    save.download_button(
+        "Save model",
+        lambda: model_files.to_bytes(run),
+        "model.nscope",
+        disabled=not run.metrics,
+        help="Train the network first",
+    )
+    file = load.file_uploader("Open a saved model", type="nscope")
+    if file and load.button("Open model"):
+        try:
+            opened = model_files.from_bytes(file.getvalue())
+        except ValueError as error:
+            load.error(f"Could not open this model. {error}")
+            return
+        state.new_session(opened.config, network=opened.network)
+        st.toast(opened.note)
+        st.rerun()

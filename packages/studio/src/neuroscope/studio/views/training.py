@@ -85,7 +85,11 @@ def _controls(run: TrainingSession) -> None:
 def _charts(run: TrainingSession) -> None:
     history = run.trainer.history
     if not history.epochs:
-        st.info("Press Start to begin training.")
+        st.info(
+            "This saved model is ready to explore. Press Start to train it further."
+            if run.metrics
+            else "Press Start to begin training."
+        )
         return
     left, right = st.columns(2)
     with left:

@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from neuroscope.core.datasets import DATASETS, Dataset
-from neuroscope.studio import state, theme
+from neuroscope.studio import limits, state, theme
 from neuroscope.studio.components import show
 from neuroscope.studio.config import DataConfig
 
@@ -26,17 +26,22 @@ def render() -> None:
         fixed = name == "xor"
         config = DataConfig(
             name=name,
-            samples=st.slider("Samples", 50, 5000, current.samples, 50, disabled=fixed),
-            noise=st.slider("Noise", 0.0, 0.6, current.noise, 0.01, disabled=fixed),
+            samples=st.slider(
+                "Samples", *limits.SAMPLES.range, current.samples, 50, disabled=fixed
+            ),
+            noise=st.slider(
+                "Noise", *limits.NOISE.range, float(current.noise), 0.01, disabled=fixed
+            ),
             validation_split=st.slider(
                 "Validation share",
-                0.1,
-                0.5,
-                current.validation_split,
+                *limits.VALIDATION_SPLIT.range,
+                float(current.validation_split),
                 0.05,
                 disabled=fixed,
             ),
-            seed=st.number_input("Seed", 0, 2**31 - 1, current.seed, disabled=fixed),
+            seed=st.number_input(
+                "Seed", *limits.SEED.range, current.seed, disabled=fixed
+            ),
             normalize=st.toggle(
                 "Normalize features",
                 current.normalize,

@@ -73,6 +73,7 @@ history = model.fit(
 print(history["val_accuracy"][-1])
 print(monitor.report().summary())
 monitor.export("diagnostics.json")
+model.save("model.nscope")
 ```
 
 Complete scripts are in [examples](examples). Run one with
@@ -110,7 +111,10 @@ A flag is a reason to look, not proof of a defect.
 
 - Networks are fully connected, and Studio's datasets have two features and two
   classes.
-- Models cannot be saved with their weights yet. Studio saves configurations.
+- Saved models do not include training history or optimizer state, so further training
+  starts with a fresh optimizer.
+- Studio opens models with two inputs, one sigmoid output, and at most 6 hidden layers of
+  256 neurons.
 - In Studio, training advances only while the Training page is open.
 - Network diagrams show at most 16 neurons per layer.
 - The Dockerfile and CI workflow have not been run yet.
@@ -119,6 +123,7 @@ A flag is a reason to look, not proof of a defect.
 
 - [The mathematics](docs/mathematics/README.md), with worked numbers and links to code
 - [Architecture](ARCHITECTURE.md) and [design decisions](docs/decisions/README.md)
+- [Saving and loading models](docs/api/model-files.md)
 - [Neuron ablation](docs/diagnostics/ablation.md)
 - [Roadmap](ROADMAP.md), [current status](STATUS.md), and [open tasks](TASKS.md)
 - [Contributing](CONTRIBUTING.md), and [rules for AI agents](AGENTS.md)

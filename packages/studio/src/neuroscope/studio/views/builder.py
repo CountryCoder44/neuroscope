@@ -3,10 +3,8 @@
 import streamlit as st
 
 from neuroscope.core import ACTIVATIONS, LOSSES, OPTIMIZERS
-from neuroscope.studio import state
+from neuroscope.studio import limits, state
 from neuroscope.studio.config import LayerConfig, RunConfig
-
-MAX_LAYERS = 6
 
 
 def render() -> None:
@@ -24,12 +22,17 @@ def render() -> None:
         losses = list(LOSSES)
         loss = st.selectbox("Loss", losses, losses.index(current.loss))
         rate = st.number_input(
-            "Learning rate", 1e-5, 100.0, current.learning_rate, format="%.5f"
+            "Learning rate",
+            *limits.LEARNING_RATE.range,
+            float(current.learning_rate),
+            format="%.5f",
         )
         a, b, c = st.columns(3)
-        batch = a.number_input("Batch size", 1, 4096, current.batch_size)
-        epochs = b.number_input("Epochs", 1, 5000, current.epochs)
-        seed = c.number_input("Seed", 0, 2**31 - 1, current.seed)
+        batch = a.number_input(
+            "Batch size", *limits.BATCH_SIZE.range, current.batch_size
+        )
+        epochs = b.number_input("Epochs", *limits.EPOCHS.range, current.epochs)
+        seed = c.number_input("Seed", *limits.SEED.range, current.seed)
     try:
         config = RunConfig(
             data=current.data,
@@ -56,7 +59,9 @@ def render() -> None:
 def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
     st.subheader("Layers")
     st.caption("Input: 2 features, set by the dataset")
-    count = st.number_input("Hidden layers", 0, MAX_LAYERS, len(current.hidden))
+    count = st.number_input(
+        "Hidden layers", *limits.HIDDEN_LAYERS.range, len(current.hidden)
+    )
     names = list(ACTIVATIONS)
     layers = []
     for i in range(count):
@@ -65,7 +70,10 @@ def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
         layers.append(
             LayerConfig(
                 units.number_input(
-                    f"Hidden {i + 1} neurons", 1, 256, old.units, key=f"units_{i}"
+                    f"Hidden {i + 1} neurons",
+                    *limits.UNITS.range,
+                    old.units,
+                    key=f"units_{i}",
                 ),
                 activation.selectbox(
                     "Activation",
@@ -75,9 +83,8 @@ def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
                 ),
                 bias.number_input(
                     "Starting bias",
-                    -100.0,
-                    100.0,
-                    old.bias_init,
+                    *limits.BIAS.range,
+                    float(old.bias_init),
                     key=f"bias_{i}",
                     help="Usually 0. A strongly negative value creates dead ReLUs.",
                 ),

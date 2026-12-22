@@ -6,14 +6,12 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-302 | Save and load models with weights (built, in review) | Codex | High | |
-| NS-309 | Save and load models in Studio (in progress) | Lead | High | NS-302 |
 | NS-303 | Softmax and categorical cross-entropy (in progress) | Codex | High | |
 | NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | NS-303 |
 | NS-305 | Multi-class and regression support in Studio | Agent 3 | Medium | NS-304 |
 | NS-306 | CSV import | Agent 3 | Medium | NS-305 |
 | NS-307 | Export ablation results from Studio | Agent 3 | Low | |
-| NS-308 | Training checkpoints that include optimizer state | Agent 1 | Medium | NS-302 |
+| NS-308 | Training checkpoints that include optimizer state | Agent 1 | Medium | |
 | NS-401 | Training playback and activation heatmaps | Agent 3 | Medium | |
 | NS-402 | Browser tests in CI | Agent 4 | Medium | |
 | NS-403 | Run and verify the Docker image and CI | Agent 4 | High | |
@@ -24,11 +22,6 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 Every task also needs tests, passing checks, and updated documentation.
 
-- **NS-302** `save` and `Network.load` give bit-identical predictions. Files have a
-  version. Loading never executes code (`allow_pickle=False`), and corrupt files give
-  a clear error.
-- **NS-309** A saved model can be reopened, inspected, and tested. Bad files give a clear
-  message and leave the current run untouched.
 - **NS-303** Gradients match finite differences, including for large inputs.
 - **NS-304** Scaling is fitted on training rows only. Results are reproducible.
 - **NS-305** Every page works for each task type, or explains why it does not apply.
@@ -52,3 +45,5 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-105 | Tests, examples, and documentation | Agent 4 |
 | NS-301 | Neuron ablation | Codex |
 | NS-201 to NS-205 | Seven more detectors, and history for detectors | Lead |
+| NS-302 | Save and load models with weights | Codex |
+| NS-309 | Save and open models in Studio | Lead |

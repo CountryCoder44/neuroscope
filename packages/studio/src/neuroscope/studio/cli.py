@@ -11,6 +11,7 @@ from neuroscope.studio import theme
 OPTIONS = {
     "browser.gatherUsageStats": "false",
     "client.toolbarMode": "minimal",
+    "server.maxUploadSize": "70",  # Core reads model files up to 68 MiB.
     "server.address": "localhost",
     "theme.base": "dark",
     "theme.primaryColor": theme.BLUE,

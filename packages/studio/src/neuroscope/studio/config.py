@@ -16,6 +16,7 @@ from neuroscope.monitor import (
     default_detectors,
 )
 from neuroscope.monitor.detectors import Detector
+from neuroscope.studio import limits
 
 DETECTORS = tuple(d.name for d in default_detectors())
 
@@ -28,6 +29,11 @@ class LayerConfig:
     activation: str = "relu"
     bias_init: float = 0.0
 
+    def __post_init__(self) -> None:
+        """Reject values that Studio cannot show."""
+        limits.UNITS.check(self.units)
+        limits.BIAS.check(self.bias_init)
+
 
 @dataclass(frozen=True, slots=True)
 class DataConfig:
@@ -39,6 +45,17 @@ class DataConfig:
     seed: int = 42
     validation_split: float = 0.25
     normalize: bool = True
+
+    def __post_init__(self) -> None:
+        """Reject values that Studio cannot show."""
+        if self.name not in DATASETS:
+            raise ValueError(f"Unknown dataset {self.name!r}.")
+        limits.SAMPLES.check(self.samples)
+        limits.NOISE.check(self.noise)
+        limits.SEED.check(self.seed)
+        limits.VALIDATION_SPLIT.check(self.validation_split)
+        if not isinstance(self.normalize, bool):
+            raise ValueError("normalize must be true or false.")
 
     def load(self) -> Dataset:
         """Create the dataset."""
@@ -97,15 +114,16 @@ class RunConfig:
 
     def __post_init__(self) -> None:
         """Reject settings that cannot be trained."""
-        if self.data.name not in DATASETS:
-            raise ValueError(f"Unknown dataset {self.data.name!r}.")
+        limits.HIDDEN_LAYERS.check(len(self.hidden))
+        limits.LEARNING_RATE.check(self.learning_rate)
+        limits.BATCH_SIZE.check(self.batch_size)
+        limits.EPOCHS.check(self.epochs)
+        limits.SEED.check(self.seed)
         if self.optimizer not in OPTIMIZERS:
             raise ValueError(f"Unknown optimizer {self.optimizer!r}.")
         if self.loss not in LOSSES:
             raise ValueError(f"Unknown loss {self.loss!r}.")
-        if self.batch_size < 1 or self.epochs < 1:
-            raise ValueError("Batch size and epochs must be at least 1.")
-        self.build()  # Core validates layers and the learning rate.
+        self.build()  # Core validates activations.
 
     def build(self) -> Network:
         """Create the compiled, untrained network."""

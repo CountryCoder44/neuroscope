@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from neuroscope.contracts import NeuronRef
+from neuroscope.core import Network
 from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig
 from neuroscope.studio.session import TrainingSession
 
@@ -34,13 +35,15 @@ def session() -> TrainingSession:
 
 
 def new_session(
-    config: RunConfig, monitoring: MonitorConfig | None = None
+    config: RunConfig,
+    monitoring: MonitorConfig | None = None,
+    network: Network | None = None,
 ) -> TrainingSession:
-    """Replace the current run with an untrained one."""
+    """Replace the current run, using a saved network if one is given."""
     if monitoring is None:
         old: TrainingSession | None = st.session_state.get(_SESSION)
         monitoring = old.monitoring if old else MonitorConfig()
-    created = TrainingSession(config, monitoring)
+    created = TrainingSession(config, monitoring, network)
     st.session_state[_SESSION] = created
     st.session_state[_SELECTED] = NeuronRef(0, 0)
     st.session_state[_DISABLED] = ()

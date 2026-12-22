@@ -55,3 +55,10 @@ parallel.
 Measured on healthy networks, redundant neurons are common. Counting them as flagged would
 hide the neurons that need attention, so only *Review* severity and above does that.
 Informational notes stay visible in reports and in blue in Studio.
+
+## 10. Studio trusts the network, not the settings saved beside it
+
+A model file opened in Studio takes its architecture and optimizer from the network itself.
+Only the dataset, batch size, and epochs come from saved settings, and they must fit the
+limits of Studio's own controls. The two cannot disagree, and a hostile file cannot ask for
+a billion samples.

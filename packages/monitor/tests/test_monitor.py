@@ -190,3 +190,13 @@ def test_detectors_receive_recent_history() -> None:
     for epoch in range(1, 24):
         run_epoch(monitor, good, epoch)
     assert seen == [*range(20), 20, 20, 20]
+
+
+def test_examine_gives_statistics_without_flagging() -> None:
+    _, bad = layers()
+    monitor = Monitor(interval=5)
+    X = np.zeros((200, 2))
+    monitor.examine(bad, X, X[:, :1])
+    assert monitor.history[-1].layers[0].zero_fraction[3] == 1
+    assert state(monitor) is HealthState.MONITORING
+    assert not monitor.report().anomalies

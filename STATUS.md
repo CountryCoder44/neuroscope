@@ -15,10 +15,13 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 170 passed |
-| Studio | 43 passed |
+| Core, Contracts, Monitor | 184 passed |
+| Studio | 72 passed |
 | Integration and acceptance | 19 passed |
 | MyPy (strict) and Ruff | No errors |
+
+The model file loader was also given about 60,000 randomly damaged files, with valid
+checksums. Each was rejected with the documented error or loaded as a working model.
 
 | Demonstration | Result |
 | --- | --- |
@@ -39,5 +42,5 @@ seeds solved it.
 
 ## Next
 
-1. Review and merge NS-302, saving and loading models (in progress with Codex).
-2. NS-303, NS-401, and NS-403 can all start now, in parallel.
+1. Review and merge NS-303, softmax (in progress with Codex).
+2. NS-401, NS-308, NS-307, and NS-403 can start now, in parallel.

@@ -3,7 +3,14 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from neuroscope.studio.config import PRESETS, MonitorConfig
+from neuroscope.studio import model_files
+from neuroscope.studio.config import (
+    PRESETS,
+    DataConfig,
+    LayerConfig,
+    MonitorConfig,
+    RunConfig,
+)
 from neuroscope.studio.session import TrainingSession
 
 PAGES = (
@@ -91,3 +98,27 @@ def test_builder_creates_the_configured_network() -> None:
     assert not app.exception
     network = app.session_state["session"].network
     assert [layer.units for layer in network.layers] == [5, 1]
+
+
+@pytest.fixture(scope="module")
+def reopened(dead: TrainingSession) -> TrainingSession:
+    opened = model_files.from_bytes(model_files.to_bytes(dead))
+    return TrainingSession(opened.config, MonitorConfig(), opened.network)
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_page_renders_for_a_reopened_model(
+    name: str, reopened: TrainingSession
+) -> None:
+    app = page(name, reopened)
+    assert not app.exception
+    assert not any("No results yet" in i.value for i in app.info)
+
+
+def test_whole_numbers_from_a_file_work_in_decimal_controls() -> None:
+    config = RunConfig(
+        data=DataConfig(noise=0), hidden=(LayerConfig(4, bias_init=1),), learning_rate=1
+    )
+    run = TrainingSession(config, MonitorConfig())
+    assert not page("builder", run).exception
+    assert not page("datasets", run).exception
