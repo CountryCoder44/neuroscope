@@ -5,8 +5,8 @@ from neuroscope.core import Adam, Dense, Network, read_metadata
 
 model = Network(2, seed=42).add(Dense(4, "tanh")).add(Dense(1, "sigmoid"))
 model.compile(Adam(learning_rate=0.002))
-X = [[0., 1.], [1., 0.]]
-y = [1., 0.]
+X = [[0.0, 1.0], [1.0, 0.0]]
+y = [1.0, 0.0]
 model.fit(X, y, epochs=5)
 model.save("model.nscope", metadata={"features": ["height", "width"]})
 

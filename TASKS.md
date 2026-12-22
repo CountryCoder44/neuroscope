@@ -6,8 +6,9 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-302 | Save and load models with weights (in progress) | Codex | High | |
-| NS-303 | Softmax and categorical cross-entropy | Agent 1 | High | |
+| NS-302 | Save and load models with weights (built, in review) | Codex | High | |
+| NS-309 | Save and load models in Studio (in progress) | Lead | High | NS-302 |
+| NS-303 | Softmax and categorical cross-entropy (in progress) | Codex | High | |
 | NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | NS-303 |
 | NS-305 | Multi-class and regression support in Studio | Agent 3 | Medium | NS-304 |
 | NS-306 | CSV import | Agent 3 | Medium | NS-305 |
@@ -26,6 +27,8 @@ Every task also needs tests, passing checks, and updated documentation.
 - **NS-302** `save` and `Network.load` give bit-identical predictions. Files have a
   version. Loading never executes code (`allow_pickle=False`), and corrupt files give
   a clear error.
+- **NS-309** A saved model can be reopened, inspected, and tested. Bad files give a clear
+  message and leave the current run untouched.
 - **NS-303** Gradients match finite differences, including for large inputs.
 - **NS-304** Scaling is fitted on training rows only. Results are reproducible.
 - **NS-305** Every page works for each task type, or explains why it does not apply.
