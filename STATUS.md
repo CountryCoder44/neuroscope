@@ -15,7 +15,7 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 147 passed |
+| Core, Contracts, Monitor | 170 passed |
 | Studio | 43 passed |
 | Integration and acceptance | 19 passed |
 | MyPy (strict) and Ruff | No errors |
@@ -24,7 +24,7 @@
 | --- | --- |
 | XOR, seed 42 | 4 of 4 correct |
 | Two Moons, seed 42 | 96.8% validation accuracy, 0 neurons flagged at the end |
-| Dead neurons, seed 42 | 87.2% validation accuracy, 9 neurons flagged |
+| Dead neurons, seed 42 | 87.2% validation accuracy, 9 dead and 1 dominant neuron flagged |
 
 XOR depends on the starting weights: with an 8-neuron ReLU network and Adam, 19 of 20
 seeds solved it.
@@ -40,4 +40,4 @@ seeds solved it.
 ## Next
 
 1. Review and merge NS-302, saving and loading models (in progress with Codex).
-2. NS-205, NS-303, NS-401, and NS-403 can all start now, in parallel.
+2. NS-303, NS-401, and NS-403 can all start now, in parallel.

@@ -82,7 +82,7 @@ Complete scripts are in [examples](examples). Run one with
 | --- | --- |
 | `xor.py` | All four inputs correct |
 | `two_moons.py` | 96.8% validation accuracy, no neurons flagged at the end |
-| `dead_neurons.py` | 87.2% validation accuracy, 9 dead neurons flagged |
+| `dead_neurons.py` | 87.2% validation accuracy. Disabling the 9 dead neurons changes nothing; disabling the 1 dominant neuron costs 36.8 points of accuracy |
 
 These use fixed seeds. Results were measured on Windows with Python 3.12 and may
 differ slightly on other systems. The Two Moons validation set has 125 samples,
@@ -96,6 +96,8 @@ so one prediction is worth 0.8 percentage points.
 | Saturated neuron | Hidden sigmoid or tanh neurons stuck near a limit | 95% of samples, 5 epochs |
 | Inactive neuron | Nearly the same output for every sample | Under 1% variation, 5 epochs |
 | Redundant neuron | Neurons that mirror another in their layer (informational) | Correlation of 0.98, 5 epochs |
+| Dominant neuron | One neuron supplying most of a layer's output | Over 50%, 5 epochs |
+| Unstable neuron | Activations, weights, or gradients that keep swinging | Median change over 10 epochs, for 5 epochs |
 | Vanishing gradient | Layers learning far slower than the rest | Under 1/1000 of the largest, 5 epochs |
 | Exploding gradient | Sudden or extreme gradients | 10 times the recent median or the weights, 2 epochs |
 | Weight outlier | Weights much larger than the rest of the layer | Robust score above 3.5 and twice the median, 3 epochs |
@@ -109,7 +111,6 @@ A flag is a reason to look, not proof of a defect.
 - Networks are fully connected, and Studio's datasets have two features and two
   classes.
 - Models cannot be saved with their weights yet. Studio saves configurations.
-- Dominant and unstable neurons are not detected yet.
 - In Studio, training advances only while the Training page is open.
 - Network diagrams show at most 16 neurons per layer.
 - The Dockerfile and CI workflow have not been run yet.

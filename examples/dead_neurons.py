@@ -23,11 +23,16 @@ history = model.fit(
 )
 report = monitor.report()
 print(f"Validation accuracy: {history['val_accuracy'][-1]:.1%}")
-print(f"Flagged: {[tuple(ref) for ref in report.flagged_neurons()]}")
-print(f"\n{report.active[0].explanation}\n")
 
 study = AblationStudy(
     model, data.X_val, data.y_val, loss=model.loss.value, task="binary"
 )
-result = study.ablate(report.flagged_neurons())
-print(f"Loss change when all flagged neurons are disabled: {result.loss_delta:+.6f}")
+for detector in ("dead_neuron", "dominant_neuron"):
+    found = [a for a in report.active if a.detector == detector]
+    result = study.ablate_flagged(found)
+    print(f"\n{detector}: {[tuple(ref) for ref in result.neurons]}")
+    print(found[0].explanation)
+    print(
+        f"With these disabled, loss changes by {result.loss_delta:+.4f} and "
+        f"accuracy by {result.accuracy_delta:+.1%}"
+    )

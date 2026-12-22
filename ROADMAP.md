@@ -3,7 +3,7 @@
 | Version | Focus | State |
 | --- | --- | --- |
 | 0.1 | Working portfolio demo: train, monitor, inspect | **Done** |
-| 0.2 | More detectors | Nearly done. Dominant and unstable neurons remain. |
+| 0.2 | More detectors | **Done** |
 | 0.3 | Saving models with weights, checkpoints, more datasets, CSV import | Ablation and run comparison are already in. |
 | 0.4 | Training playback, activation heatmaps, architecture comparison | Decision boundaries are already in. |
 | 0.5 | PyTorch adapter and a framework-independent monitoring guide | |

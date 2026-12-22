@@ -16,7 +16,8 @@ A detector's finding is not a flag yet. It must persist first:
 | Recovered | It was flagged, then clear for 2 diagnostic epochs in a row |
 | Healthy | Nothing found, or only informational notes |
 
-A neuron is not called healthy until every detector has had time to act.
+A neuron is not called healthy until every detector's patience has passed. The unstable
+neuron detector also needs 10 snapshots before it starts.
 
 ## Dead neurons
 
@@ -77,6 +78,33 @@ in its layer. Dead and nearly constant neurons are left out, since their correla
 be meaningless. In 16 ReLU runs that all reached at least 96% accuracy, there were about 5
 redundant neurons per network. Because this is normal, it is reported as
 *Informational* and does not flag the neuron.
+
+## Dominant and unstable neurons
+
+A neuron's **contribution** is its mean absolute output times the sum of its absolute
+outgoing weights. It is *dominant* when it supplies over half of its layer's total. That
+may be a useful feature, or a sign that the rest of the layer has died. Ablation shows how
+much the network depends on it.
+
+A neuron is *unstable* when its **median** change between snapshots, over the last 10, is
+above any of these limits. Using the median means that a single jump does not count.
+
+| Measure | Limit | In units of |
+| --- | --- | --- |
+| Mean output | 0.25 | The output's own standard deviation |
+| Weights | 0.2 | The size of the weights |
+| Gradient | 1 | Factors of ten |
+
+The limits were chosen from measurements. Each sits above the 99th percentile seen in 30
+ordinary training runs:
+
+| | Dominant events | Unstable events |
+| --- | --- | --- |
+| 30 ordinary runs | 1 | 4 |
+| 18 runs with a learning rate about 10 to 30 times higher | 20 | 456 |
+
+The same runs were used to choose the limits and to count events, so expect somewhat more
+false alarms on other problems.
 
 ## Vanishing and exploding gradients
 

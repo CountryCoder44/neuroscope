@@ -183,7 +183,7 @@ class Monitor(Callback):
             for a in events
             if not a.active and a.severity > Severity.INFORMATIONAL
         }
-        # A neuron is not called healthy until every detector has had time to act.
+        # A neuron is not called healthy until every detector's patience has passed.
         settled = self._diagnosed >= max(
             (d.patience for d in self.detectors), default=1
         )

@@ -45,6 +45,12 @@ def render() -> None:
             "Saturated": found["saturated_neuron"],
             "Inactive": found["inactive_neuron"],
             "Potentially redundant": found["redundant_neuron"],
+        }
+    )
+    metric_row(
+        {
+            "Dominant": found["dominant_neuron"],
+            "Unstable": found["unstable_neuron"],
             "Weight outliers": found["weight_outlier"],
             "Gradient anomalies": found["vanishing_gradient"]
             + found["exploding_gradient"],
