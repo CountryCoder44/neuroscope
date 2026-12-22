@@ -4,6 +4,7 @@
 
 First working version.
 
+- Licensed under Apache 2.0.
 - **Core:** dense networks in NumPy with five activations, two losses, SGD, momentum,
   Adam, early stopping, gradient clipping, and three datasets.
 - **Monitor:** statistics for every neuron, detection of dead neurons, weight outliers,

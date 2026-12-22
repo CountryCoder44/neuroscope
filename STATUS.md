@@ -41,4 +41,3 @@ seeds solved it.
 
 1. NS-204, so that detectors can use history. It unblocks NS-203 and NS-205.
 2. NS-201 and NS-202, NS-302 and NS-303, and NS-403 can all start now, in parallel.
-3. The project owner needs to choose a license before publishing.

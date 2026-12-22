@@ -118,4 +118,7 @@ A flag is a reason to look, not proof of a defect.
 - [Roadmap](ROADMAP.md), [current status](STATUS.md), and [open tasks](TASKS.md)
 - [Contributing](CONTRIBUTING.md), and [rules for AI agents](AGENTS.md)
 
-No license has been chosen, so no permission to reuse this code is granted yet.
+## License
+
+[Apache 2.0](LICENSE). You may use, change, and distribute NeuroScope, including
+commercially, under its terms.

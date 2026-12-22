@@ -1,11 +1,13 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "neuroscope-contracts"
 version = "0.1.0"
 description = "Shared interfaces for the NeuroScope ecosystem"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26"]
 

@@ -6,12 +6,12 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-201 | Saturated neuron detector | Agent 2 | High | |
-| NS-202 | Redundant and inactive neuron detectors | Agent 2 | High | |
-| NS-203 | Vanishing and exploding gradient detectors | Agent 2 | High | NS-204 |
-| NS-204 | Give detectors access to earlier snapshots | Lead | High | |
+| NS-201 | Saturated neuron detector (in progress) | Lead | High | |
+| NS-202 | Redundant and inactive neuron detectors (in progress) | Lead | High | |
+| NS-203 | Vanishing and exploding gradient detectors (in progress) | Lead | High | NS-204 |
+| NS-204 | Give detectors access to earlier snapshots (in progress) | Lead | High | |
 | NS-205 | Dominant and unstable neuron detectors | Agent 2 | Medium | NS-204 |
-| NS-302 | Save and load models with weights | Agent 1 | High | |
+| NS-302 | Save and load models with weights (in progress) | Codex | High | |
 | NS-303 | Softmax and categorical cross-entropy | Agent 1 | High | |
 | NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | NS-303 |
 | NS-305 | Multi-class and regression support in Studio | Agent 3 | Medium | NS-304 |

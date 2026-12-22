@@ -7,5 +7,7 @@
 4. Run the checks listed in [AGENTS.md](AGENTS.md#checks).
 5. In your pull request, explain what changed and why, and include the check results.
 
+Contributions are accepted under the [Apache 2.0 license](LICENSE).
+
 Mathematical changes need a finite-difference test. New detectors need one example
 that triggers them and a healthy one that does not.
