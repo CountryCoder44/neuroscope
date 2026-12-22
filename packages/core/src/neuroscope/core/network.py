@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -46,6 +47,19 @@ class Network:
         self._init_rng = np.random.default_rng(init_seed)
         self._loss: Loss | None = None
         self._optimizer: Optimizer | None = None
+
+    def save(self, path: str | Path, metadata: dict[str, object] | None = None) -> None:
+        """Atomically save the model and optional JSON metadata."""
+        from neuroscope.core.serialization import save
+
+        save(self, path, metadata)
+
+    @classmethod
+    def load(cls, path: str | Path) -> Network:
+        """Load a model with fresh optimizer state."""
+        from neuroscope.core.serialization import load
+
+        return load(path)
 
     def add(self, layer: Dense) -> Network:
         """Append a layer, initialize it, and return the network."""

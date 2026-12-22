@@ -6,6 +6,7 @@ from neuroscope.core.dense import Dense
 from neuroscope.core.losses import LOSSES
 from neuroscope.core.network import Network
 from neuroscope.core.optimizers import OPTIMIZERS, SGD, Adam
+from neuroscope.core.serialization import ModelFileError, read_metadata
 from neuroscope.core.trainer import EarlyStopping, History, Trainer
 
 __all__ = [
@@ -18,6 +19,8 @@ __all__ = [
     "EarlyStopping",
     "Gradients",
     "History",
+    "ModelFileError",
     "Network",
     "Trainer",
+    "read_metadata",
 ]
