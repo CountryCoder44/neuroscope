@@ -64,7 +64,7 @@ def sidebar_status() -> None:
     """Show the current run on every page."""
     run = state.session()
     with st.sidebar:
-        st.caption(f"Current run: {run.config.data.label}")
+        st.text(f"Current run: {run.config.data.label}")
         st.caption(f"{run.status} · epoch {run.trainer.epoch} of {run.config.epochs}")
 
 
