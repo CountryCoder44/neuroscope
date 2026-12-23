@@ -48,6 +48,17 @@ jobs:
           packages/monitor/tests/test_pytorch.py
           tests/integration/test_pytorch.py
 
+  browser:
+    runs-on: ubuntu-latest  # Has Google Chrome.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked --group browser
+      - run: uv run --no-sync pytest tests/browser
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
