@@ -1,4 +1,4 @@
-"""Loss functions, averaged over samples and output units.
+"""Loss functions, averaged over samples.
 
 ``output_delta`` returns ``dL/dz`` at the output layer, multiplied by the number
 of samples, so row ``i`` belongs to sample ``i``'s own loss.
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from neuroscope.contracts import FloatArray
-from neuroscope.core.activations import Activation
+from neuroscope.core.activations import Activation, Softmax
 
 #: Keeps predictions away from 0 and 1, where log and division are undefined.
 EPSILON = 1e-12
@@ -26,8 +26,20 @@ class Loss:
     value: Callable[[FloatArray, FloatArray], float]
     gradient: Callable[[FloatArray, FloatArray], FloatArray]
 
+    def from_output(self, y: FloatArray, z: FloatArray, a: FloatArray) -> float:
+        """Use logits for categorical loss to retain underflowed probabilities."""
+        if self.name != "categorical_crossentropy":
+            return self.value(y, a)
+        shifted = z - z.max(axis=1, keepdims=True)
+        log_sum = np.log(np.exp(shifted).sum(axis=1))
+        return float(np.mean(log_sum - (y * shifted).sum(axis=1)))
+
     def output_delta(
-        self, y: FloatArray, z: FloatArray, a: FloatArray, activation: Activation
+        self,
+        y: FloatArray,
+        z: FloatArray,
+        a: FloatArray,
+        activation: Activation | Softmax,
     ) -> FloatArray:
         """Return per-sample ``dL/dz`` for the output layer.
 
@@ -35,6 +47,8 @@ class Loss:
         ``a - y``. Using that form avoids dividing by ``a(1 - a)``, which
         underflows when the output saturates.
         """
+        if isinstance(activation, Softmax):
+            return a - y
         if self.name == "binary_crossentropy" and activation.name == "sigmoid":
             delta: FloatArray = (a - y) / y.shape[1]
             return delta
@@ -56,7 +70,21 @@ def _mse(y: FloatArray, a: FloatArray) -> float:
     return float(np.mean((a - y) ** 2))
 
 
+def _categorical(y: FloatArray, a: FloatArray) -> float:
+    return float(
+        -np.mean(np.sum(y * np.log(np.maximum(a, np.finfo(float).tiny)), axis=1))
+    )
+
+
+def _categorical_gradient(y: FloatArray, a: FloatArray) -> FloatArray:
+    result: FloatArray = -y / np.maximum(a, np.finfo(float).tiny)
+    return result
+
+
 LOSSES: dict[str, Loss] = {
+    "categorical_crossentropy": Loss(
+        "categorical_crossentropy", _categorical, _categorical_gradient
+    ),
     "binary_crossentropy": Loss("binary_crossentropy", _bce, _bce_gradient),
     "mse": Loss("mse", _mse, lambda y, a: 2.0 * (a - y) / y.shape[1]),
 }
