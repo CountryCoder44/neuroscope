@@ -3,9 +3,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -15,6 +20,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -25,3 +31,19 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t neuroscope .
+      - name: Start Studio and wait until it answers
+        run: |
+          docker run -d --name studio -p 127.0.0.1:8501:8501 neuroscope
+          for i in $(seq 60); do
+            if curl -sf http://127.0.0.1:8501/_stcore/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs studio
+          exit 1
