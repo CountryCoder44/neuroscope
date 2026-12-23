@@ -132,7 +132,7 @@ A flag is a reason to look, not proof of a defect.
 - Using [your own data](docs/api/csv.md), the [built-in datasets](docs/api/datasets.md),
   and [PyTorch models](docs/api/pytorch.md)
 - Saving [models](docs/api/model-files.md) and [checkpoints](docs/api/checkpoints.md)
-- [Neuron ablation](docs/diagnostics/ablation.md)
+- [Neuron ablation](docs/diagnostics/ablation.md) and [what monitoring costs](docs/benchmarks.md)
 - [Roadmap](ROADMAP.md), [current status](STATUS.md), and [open tasks](TASKS.md)
 - [Contributing](CONTRIBUTING.md), and [rules for AI agents](AGENTS.md)
 
