@@ -11,6 +11,7 @@ from neuroscope.core import Network
 from neuroscope.core.tables import Table
 from neuroscope.monitor.ablation import AblationResult
 from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig, TableConfig
+from neuroscope.studio.designs import Comparison
 from neuroscope.studio.replay import Replay
 from neuroscope.studio.session import TrainingSession
 
@@ -54,6 +55,7 @@ def new_session(
 def use_session(created: TrainingSession) -> TrainingSession:
     """Make this the current run."""
     st.session_state[_SESSION] = created
+    st.session_state.pop("design_comparison", None)
     st.session_state[_SELECTED] = NeuronRef(0, 0)
     st.session_state[_DISABLED] = ()
     st.session_state.pop(_REPLAY, None)
@@ -137,3 +139,18 @@ def saved_runs() -> list[SavedRun]:
     """Return the mutable list of saved runs."""
     runs: list[SavedRun] = st.session_state.setdefault(_RUNS, [])
     return runs
+
+
+def comparison() -> Comparison | None:
+    """Forget trials if training or monitoring settings changed."""
+    plan: Comparison | None = st.session_state.get("design_comparison")
+    run = session()
+    if plan and (plan.config != run.config or plan.monitoring != run.monitoring):
+        st.session_state.pop("design_comparison")
+        return None
+    return plan
+
+
+def compare(plan: Comparison) -> None:
+    """Start a new set of trials."""
+    st.session_state["design_comparison"] = plan

@@ -25,17 +25,22 @@ from neuroscope.studio.components import (
     show,
 )
 from neuroscope.studio.session import TrainingSession
+from neuroscope.studio.views import designs
 
 MAX_RUNS = len(LAYER_COLORS)
 
 
 def render() -> None:
     """Draw the page."""
-    ablation, comparison = st.tabs(["Disable neurons", "Compare runs"])
+    ablation, comparison, networks = st.tabs(
+        ["Disable neurons", "Compare runs", "Compare designs"]
+    )
     with ablation:
         _ablation(state.session())
     with comparison:
         _comparison(state.session())
+    with networks:
+        designs.render()
 
 
 def _ablation(run: TrainingSession) -> None:
