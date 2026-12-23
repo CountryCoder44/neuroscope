@@ -1,11 +1,12 @@
 # The mathematics
 
-Read these in order. Each uses the same small network, so you can check every
-number by hand, and names the code that does the calculation.
+Read these in order. The first three use the same small network. The fourth
+extends the calculation to multiple classes.
 
 1. [Neurons and forward propagation](forward.md)
 2. [Loss and backpropagation](backpropagation.md)
 3. [Training: gradient descent and initialization](training.md)
+4. [Softmax and categorical cross-entropy](softmax.md)
 
 Then read [how anomalies are detected](../diagnostics/methodology.md).
 

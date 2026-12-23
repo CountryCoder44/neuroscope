@@ -101,6 +101,13 @@ def test_builder_creates_the_configured_network() -> None:
     assert [layer.units for layer in network.layers] == [5, 1]
 
 
+def test_builder_offers_only_losses_that_work() -> None:
+    app = page("builder")
+    menu = next(s for s in app.selectbox if s.label == "Loss")
+    for option in menu.options:
+        RunConfig(loss=option)
+
+
 @pytest.fixture(scope="module")
 def reopened(dead: TrainingSession) -> TrainingSession:
     opened = model_files.from_bytes(model_files.to_bytes(dead))

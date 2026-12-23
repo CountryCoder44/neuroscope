@@ -6,8 +6,7 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-303 | Softmax and categorical cross-entropy (in progress) | Codex | High | |
-| NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | NS-303 |
+| NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | |
 | NS-305 | Multi-class and regression support in Studio | Agent 3 | Medium | NS-304 |
 | NS-306 | CSV import | Agent 3 | Medium | NS-305 |
 | NS-307 | Export ablation results from Studio | Agent 3 | Low | |
@@ -21,7 +20,6 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 Every task also needs tests, passing checks, and updated documentation.
 
-- **NS-303** Gradients match finite differences, including for large inputs.
 - **NS-304** Scaling is fitted on training rows only. Results are reproducible.
 - **NS-305** Every page works for each task type, or explains why it does not apply.
 - **NS-306** Rejects missing or non-numeric values with a helpful message.
@@ -44,5 +42,6 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-301 | Neuron ablation | Codex |
 | NS-201 to NS-205 | Seven more detectors, and history for detectors | Lead |
 | NS-302 | Save and load models with weights | Codex |
+| NS-303 | Softmax and categorical cross-entropy | Codex |
 | NS-309 | Save and open models in Studio | Lead |
 | NS-401 | Training playback and activation heatmaps | Lead |

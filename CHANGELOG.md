@@ -5,7 +5,8 @@
 First working version.
 
 - Licensed under Apache 2.0.
-- **Core:** dense networks in NumPy with five activations, two losses, SGD, momentum,
+- **Core:** dense networks in NumPy with five activations, softmax for three or more
+  classes, three losses, SGD, momentum,
   Adam, early stopping, gradient clipping, three datasets, and safe model files.
 - **Monitor:** statistics for every neuron, detection of dead, saturated, inactive,
   redundant, dominant, and unstable neurons, weight outliers, gradient problems, and numerical failures, recovery tracking, JSON and CSV export, and ablation.

@@ -16,9 +16,9 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 184 passed |
-| Studio | 93 passed |
-| Integration and acceptance | 19 passed |
+| Core, Contracts, Monitor | 212 passed |
+| Studio | 94 passed |
+| Integration and acceptance | 21 passed |
 | MyPy (strict) and Ruff | No errors |
 
 The model file loader was also given about 60,000 randomly damaged files, with valid
@@ -29,6 +29,9 @@ checksums. Each was rejected with the documented error or loaded as a working mo
 | XOR, seed 42 | 4 of 4 correct |
 | Two Moons, seed 42 | 96.8% validation accuracy, 0 neurons flagged at the end |
 | Dead neurons, seed 42 | 87.2% validation accuracy, 9 dead and 1 dominant neuron flagged |
+| Iris, three classes, seed 42 | 30 of 30 validation samples correct |
+
+On 10 other random Iris splits, validation accuracy ranged from 93.3% to 100%.
 
 XOR depends on the starting weights: with an 8-neuron ReLU network and Adam, 19 of 20
 seeds solved it.
@@ -43,5 +46,4 @@ seeds solved it.
 
 ## Next
 
-1. Review and merge NS-303, softmax (in progress with Codex).
-2. NS-308, NS-307, and NS-403 can start now, in parallel.
+NS-304, NS-307, NS-308, and NS-403 can start now, in parallel.

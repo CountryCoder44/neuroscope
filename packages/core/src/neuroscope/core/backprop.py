@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from neuroscope.contracts import AblationMask, FloatArray
-from neuroscope.core.activations import get_activation
+from neuroscope.core.activations import ACTIVATIONS, get_activation
 
 if TYPE_CHECKING:
     from neuroscope.core.network import Network
@@ -80,7 +80,7 @@ def backward(network: Network, X: FloatArray, y: FloatArray) -> Gradients:
     weight_grads: list[FloatArray] = []
     bias_grads: list[FloatArray] = []
     with np.errstate(over="ignore", invalid="ignore"):
-        loss = network.loss.value(y, activations[last])
+        loss = network.loss.from_output(y, zs[last], activations[last])
         delta = network.loss.output_delta(
             y,
             zs[last],
@@ -95,7 +95,7 @@ def backward(network: Network, X: FloatArray, y: FloatArray) -> Gradients:
             if i:
                 upstream = delta @ network.weights[i].T
                 activation_grads.append(upstream)
-                f = get_activation(network.layers[i - 1].activation)
+                f = ACTIVATIONS[network.layers[i - 1].activation]
                 delta = upstream * f.derivative(zs[i - 1], activations[i - 1])
     return Gradients(
         loss=loss,

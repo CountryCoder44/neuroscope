@@ -2,9 +2,9 @@
 
 import streamlit as st
 
-from neuroscope.core import ACTIVATIONS, LOSSES, OPTIMIZERS
+from neuroscope.core import ACTIVATIONS, OPTIMIZERS
 from neuroscope.studio import limits, state
-from neuroscope.studio.config import LayerConfig, RunConfig
+from neuroscope.studio.config import BINARY_LOSSES, LayerConfig, RunConfig
 
 
 def render() -> None:
@@ -19,8 +19,7 @@ def render() -> None:
         optimizer = st.selectbox(
             "Optimizer", OPTIMIZERS, OPTIMIZERS.index(current.optimizer)
         )
-        losses = list(LOSSES)
-        loss = st.selectbox("Loss", losses, losses.index(current.loss))
+        loss = st.selectbox("Loss", BINARY_LOSSES, BINARY_LOSSES.index(current.loss))
         rate = st.number_input(
             "Learning rate",
             *limits.LEARNING_RATE.range,

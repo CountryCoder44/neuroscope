@@ -19,10 +19,10 @@ from neuroscope.contracts import (
 from neuroscope.core.backprop import Gradients, backward, forward
 from neuroscope.core.dense import Dense
 from neuroscope.core.losses import Loss, get_loss
-from neuroscope.core.metrics import binary_accuracy
+from neuroscope.core.metrics import evaluation_metrics
 from neuroscope.core.optimizers import Optimizer, make_optimizer
 from neuroscope.core.trainer import EarlyStopping, History, Trainer
-from neuroscope.core.validation import as_features, as_targets
+from neuroscope.core.validation import as_features, training_targets, validate_output
 
 
 class Network:
@@ -85,11 +85,7 @@ class Network:
         if not self.layers:
             raise RuntimeError("Add at least one layer before calling compile().")
         chosen = get_loss(loss)
-        if loss == "binary_crossentropy" and self.layers[-1].activation != "sigmoid":
-            raise ValueError(
-                "binary_crossentropy needs probabilities: give the output layer "
-                "a sigmoid activation."
-            )
+        validate_output(self.layers, loss)
         self._loss = chosen
         self._optimizer = (
             make_optimizer(optimizer, learning_rate)
@@ -185,14 +181,10 @@ class Network:
         return activations[-1]
 
     def evaluate(self, X: ArrayLike, y: ArrayLike) -> dict[str, float]:
-        """Return the loss, plus accuracy for binary classification."""
+        """Return mean loss and classification accuracy when applicable."""
         features, targets = self._data(X, y)
-        outputs = self.predict(features)
-        with np.errstate(over="ignore", invalid="ignore"):  # Trainer checks this.
-            results = {"loss": self.loss.value(targets, outputs)}
-        if self.loss.name == "binary_crossentropy":
-            results["accuracy"] = binary_accuracy(targets, outputs)
-        return results
+        zs, outputs = forward(self, features)
+        return evaluation_metrics(self.loss, targets, zs[-1], outputs[-1])
 
     def gradients(self, X: ArrayLike, y: ArrayLike) -> Gradients:
         """Compute loss gradients for one batch without updating anything."""
@@ -254,9 +246,6 @@ class Network:
         if not self.layers:
             raise RuntimeError("Add at least one layer first.")
         features = as_features(X, self.input_size)
-        targets = as_targets(y, len(features), self.layers[-1].units)
-        if self.loss.name == "binary_crossentropy" and (
-            np.any((targets < 0) | (targets > 1))
-        ):
-            raise ValueError("binary_crossentropy targets must be between 0 and 1.")
-        return features, targets
+        return features, training_targets(
+            y, len(features), self.layers[-1].units, self.loss.name
+        )

@@ -18,6 +18,8 @@ from neuroscope.monitor import (
 from neuroscope.monitor.detectors import Detector
 from neuroscope.studio import limits
 
+#: Losses that suit a single sigmoid output, the only kind Studio builds.
+BINARY_LOSSES = ("binary_crossentropy", "mse")
 DETECTORS = tuple(d.name for d in default_detectors())
 
 
