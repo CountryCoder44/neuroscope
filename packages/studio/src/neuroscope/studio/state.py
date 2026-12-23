@@ -8,12 +8,14 @@ import streamlit as st
 
 from neuroscope.contracts import NeuronRef
 from neuroscope.core import Network
+from neuroscope.monitor.ablation import AblationResult
 from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig
 from neuroscope.studio.replay import Replay
 from neuroscope.studio.session import TrainingSession
 
 _SESSION, _RUNS, _SELECTED, _DISABLED = "session", "runs", "selected", "disabled"
 _REPLAY, _PLAYING, _FRAME = "replay", "playing", "frame"
+_MEASURED = "measured"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,7 @@ def new_session(
     st.session_state[_SELECTED] = NeuronRef(0, 0)
     st.session_state[_DISABLED] = ()
     st.session_state.pop(_REPLAY, None)
+    st.session_state.pop(_MEASURED, None)
     show_frame(0)
     set_playing(False)
     return created
@@ -105,6 +108,18 @@ def disabled() -> tuple[NeuronRef, ...]:
 def set_disabled(refs: tuple[NeuronRef, ...]) -> None:
     """Choose the neurons for ablation."""
     st.session_state[_DISABLED] = refs
+
+
+def measured() -> list[AblationResult]:
+    """Return the ablation of every neuron, unless training has moved on."""
+    results: list[AblationResult]
+    epoch, results = st.session_state.get(_MEASURED, (None, []))
+    return results if epoch == session().trainer.epoch else []
+
+
+def set_measured(results: list[AblationResult]) -> None:
+    """Keep the ablation of every neuron at the current epoch."""
+    st.session_state[_MEASURED] = session().trainer.epoch, results
 
 
 def saved_runs() -> list[SavedRun]:

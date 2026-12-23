@@ -1,18 +1,15 @@
 """Everything Monitor has flagged."""
 
-import tempfile
 from collections import Counter
-from functools import partial
-from pathlib import Path
 
 import streamlit as st
 
 from neuroscope.contracts import HealthState, Severity
-from neuroscope.monitor import Monitor
 from neuroscope.studio import state, theme
 from neuroscope.studio.charts.neuron import anomaly_timeline
 from neuroscope.studio.components import (
     anomaly_details,
+    export_buttons,
     location,
     metric_row,
     needs_training,
@@ -108,20 +105,4 @@ def render() -> None:
             st.caption(f"Details are shown for the first {DETAIL_LIMIT}.")
     else:
         st.success("No anomalies match.")
-    _export(run.monitor)
-
-
-def _export(monitor: Monitor) -> None:
-    for column, suffix in zip(st.columns([1, 1, 4]), ("json", "csv"), strict=False):
-        column.download_button(
-            f"Export {suffix.upper()}",
-            partial(_exported, monitor, suffix),
-            f"diagnostics.{suffix}",
-        )
-
-
-def _exported(monitor: Monitor, suffix: str) -> bytes:
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / f"diagnostics.{suffix}"
-        monitor.export(path)
-        return path.read_bytes()
+    export_buttons("diagnostics", run.monitor.export)

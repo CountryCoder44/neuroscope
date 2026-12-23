@@ -17,7 +17,7 @@
 | Check | Result |
 | --- | --- |
 | Core, Contracts, Monitor | 212 passed |
-| Studio | 94 passed |
+| Studio | 96 passed |
 | Integration and acceptance | 21 passed |
 | MyPy (strict) and Ruff | No errors |
 
@@ -46,4 +46,4 @@ seeds solved it.
 
 ## Next
 
-NS-304, NS-307, NS-308, and NS-403 can start now, in parallel.
+NS-304 is in progress with Codex. NS-308 and NS-403 can start now, in parallel.

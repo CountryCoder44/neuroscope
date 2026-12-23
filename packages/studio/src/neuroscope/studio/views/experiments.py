@@ -1,13 +1,28 @@
 """Compare runs, and measure what individual neurons contribute."""
 
+from collections.abc import Sequence
+from functools import partial
+from pathlib import Path
+
 import plotly.graph_objects as go
 import streamlit as st
 
 from neuroscope.contracts import NeuronRef
-from neuroscope.monitor.ablation import AblationResult, AblationStudy
+from neuroscope.monitor.ablation import (
+    AblationResult,
+    AblationStudy,
+    export_csv,
+    export_json,
+)
 from neuroscope.studio import state, theme
 from neuroscope.studio.charts.training import LAYER_COLORS
-from neuroscope.studio.components import metric_row, needs_training, number, show
+from neuroscope.studio.components import (
+    export_buttons,
+    metric_row,
+    needs_training,
+    number,
+    show,
+)
 from neuroscope.studio.session import TrainingSession
 
 MAX_RUNS = len(LAYER_COLORS)
@@ -66,10 +81,25 @@ def _ablation(run: TrainingSession) -> None:
         task="binary",
     )
     if chosen:
-        _result(study.ablate(chosen))
+        result = study.ablate(chosen)
+        _result(result)
+        export_buttons(
+            f"ablation_selected_epoch_{run.trainer.epoch}", partial(_write, [result])
+        )
     st.subheader("Every hidden neuron, one at a time")
     if st.button("Measure all"):
-        st.dataframe([_row(r) for r in study.ablate_each()], hide_index=True)
+        state.set_measured(study.ablate_each())
+    measured = state.measured()
+    if measured:
+        st.dataframe([_row(r) for r in measured], hide_index=True)
+        export_buttons(
+            f"ablation_each_epoch_{run.trainer.epoch}", partial(_write, measured)
+        )
+
+
+def _write(results: Sequence[AblationResult], path: Path) -> None:
+    export = export_json if path.suffix == ".json" else export_csv
+    export(results, path)
 
 
 def _result(result: AblationResult) -> None:

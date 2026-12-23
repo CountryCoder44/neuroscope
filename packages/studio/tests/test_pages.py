@@ -1,9 +1,15 @@
 """Runs the real pages through Streamlit's test harness."""
 
+import csv
+import io
+import json
+from functools import partial
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from neuroscope.studio import model_files
+from neuroscope.studio.components import file_bytes
 from neuroscope.studio.config import (
     PRESETS,
     DataConfig,
@@ -12,6 +18,7 @@ from neuroscope.studio.config import (
     RunConfig,
 )
 from neuroscope.studio.session import TrainingSession
+from neuroscope.studio.views import experiments
 
 PAGES = (
     "dashboard",
@@ -89,6 +96,45 @@ def test_ablation_of_flagged_neurons(dead: TrainingSession) -> None:
     assert "Predictions that changed class" in {m.label for m in app.metric}
     button(app, "Measure all").click().run()
     assert not app.exception
+
+
+def test_measured_neurons_stay_until_training_moves_on() -> None:
+    run = TrainingSession(PRESETS["Dead neurons"][1], MonitorConfig())
+    run.start()
+    run.advance(seconds=1e-9)
+    app = page("experiments", run)
+    assert not app.dataframe
+    button(app, "Measure all").click().run()
+    before = app.dataframe[0].value
+    app.run()
+    assert app.dataframe[0].value.equals(before)
+    run.advance(seconds=1e-9)
+    app.run()
+    assert not app.dataframe
+    assert not app.exception
+
+
+def test_exported_ablation_matches_the_page(dead: TrainingSession) -> None:
+    app = page("experiments", dead)
+    button(app, "Measure all").click().run()
+    shown = app.dataframe[0].value
+    results = app.session_state["measured"][1]
+    write = partial(experiments._write, results)
+    from_json = json.loads(file_bytes(write, "json"))
+    text = file_bytes(write, "csv").decode()
+    from_csv = list(csv.DictReader(io.StringIO(text, newline="")))
+    assert len(shown) == len(from_json) == len(from_csv) == 24
+    columns = {
+        "Accuracy change": "accuracy_delta",
+        "Loss change": "loss_delta",
+        "Mean prediction change": "mean_absolute_prediction_change",
+        "Classes changed": "class_change_fraction",
+    }
+    for (_, row), a, b in zip(shown.iterrows(), from_json, from_csv, strict=True):
+        place = [[row["Layer"], row["Neuron"]]]
+        assert a["neurons"] == json.loads(b["neurons"]) == place
+        for label, field in columns.items():
+            assert row[label] == a[field] == float(b[field])
 
 
 def test_builder_creates_the_configured_network() -> None:

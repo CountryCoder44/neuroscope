@@ -6,10 +6,9 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-304 | Iris, synthetic, and regression datasets | Agent 1 | Medium | |
+| NS-304 | Iris, synthetic, and regression datasets (in progress) | Codex | Medium | |
 | NS-305 | Multi-class and regression support in Studio | Agent 3 | Medium | NS-304 |
 | NS-306 | CSV import | Agent 3 | Medium | NS-305 |
-| NS-307 | Export ablation results from Studio | Agent 3 | Low | |
 | NS-308 | Training checkpoints that include optimizer state | Agent 1 | Medium | |
 | NS-402 | Browser tests in CI | Agent 4 | Medium | |
 | NS-403 | Run and verify the Docker image and CI | Agent 4 | High | |
@@ -23,7 +22,6 @@ Every task also needs tests, passing checks, and updated documentation.
 - **NS-304** Scaling is fitted on training rows only. Results are reproducible.
 - **NS-305** Every page works for each task type, or explains why it does not apply.
 - **NS-306** Rejects missing or non-numeric values with a helpful message.
-- **NS-307** JSON and CSV match the results on screen.
 - **NS-308** Resuming gives exactly the same result as training without a break.
 - **NS-402** Starts Studio, trains the dead-neuron example, and selects a neuron.
 - **NS-403** The image builds and serves Studio. CI passes on Windows and Linux.
@@ -43,5 +41,6 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-201 to NS-205 | Seven more detectors, and history for detectors | Lead |
 | NS-302 | Save and load models with weights | Codex |
 | NS-303 | Softmax and categorical cross-entropy | Codex |
+| NS-307 | Export ablation results from Studio | Lead |
 | NS-309 | Save and open models in Studio | Lead |
 | NS-401 | Training playback and activation heatmaps | Lead |

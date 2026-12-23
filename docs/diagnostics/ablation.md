@@ -83,3 +83,10 @@ Non-finite predictions make class comparisons undefined (NaN). Arithmetic
 retains non-finite results. JSON and CSV spell them as `nan`, `inf` and
 `-inf` strings to keep JSON valid. Missing metrics are JSON null or empty
 CSV fields. CSV stores neuron pairs and warnings as JSON arrays.
+
+## In Studio
+
+The Experiments page measures the validation data and exports the same two formats.
+One pair of buttons covers the neurons you chose, disabled together. The other covers
+every hidden neuron, one at a time. File names include the epoch. The table of every
+neuron clears when the network trains further, because it no longer describes it.

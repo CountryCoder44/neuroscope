@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import tempfile
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
 from typing import Any
 
 import plotly.graph_objects as go
@@ -101,3 +105,23 @@ def anomaly_details(anomaly: Anomaly, expanded: bool = False) -> None:
             ],
             hide_index=True,
         )
+
+
+def export_buttons(name: str, write: Callable[[Path], None]) -> None:
+    """Offer JSON and CSV downloads. ``write`` chooses the format by suffix."""
+    for column, suffix in zip(st.columns([1, 1, 4]), ("json", "csv"), strict=False):
+        column.download_button(
+            f"Export {suffix.upper()}",
+            partial(file_bytes, write, suffix),
+            f"{name}.{suffix}",
+            key=f"export_{name}_{suffix}",
+            on_click="ignore",
+        )
+
+
+def file_bytes(write: Callable[[Path], None], suffix: str) -> bytes:
+    """Return what ``write`` puts in a file with this suffix."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / f"export.{suffix}"
+        write(path)
+        return path.read_bytes()
