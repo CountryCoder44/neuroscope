@@ -27,7 +27,16 @@ NEUTRAL = "#383838"
 
 TRAINING, VALIDATION = BLUE, TEAL
 #: Color and marker of each class. The colors alone are too close for some people.
-CLASS_STYLES = ((RED, "circle"), (BLUE, "diamond"), (TEAL, "square"))
+CLASS_STYLES = (
+    (RED, "circle"),
+    (BLUE, "diamond"),
+    (TEAL, "square"),
+    ("#d28e05", "triangle-up"),
+    ("#9887ef", "cross"),
+    ("#e24d8b", "x"),
+    ("#e76624", "star"),
+    ("#0aac23", "triangle-down"),
+)
 POSITIVE, NEGATIVE = BLUE, RED
 SEQUENTIAL = [[0.0, "#22303f"], [1.0, "#9ec5f4"]]
 DIVERGING = [[0.0, RED], [0.5, NEUTRAL], [1.0, BLUE]]

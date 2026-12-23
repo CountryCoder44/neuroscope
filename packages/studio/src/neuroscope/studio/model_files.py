@@ -8,14 +8,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from neuroscope.core import SGD, Network, read_metadata
+from neuroscope.core.tables import Table
 from neuroscope.studio.config import DataConfig, LayerConfig, RunConfig
 from neuroscope.studio.session import TrainingSession
-from neuroscope.studio.tasks import (
-    ALL_DATASETS,
-    dataset_label,
-    inputs_for,
-    output_for,
-)
+from neuroscope.studio.sources import Source
+from neuroscope.studio.tasks import ALL_DATASETS
 
 #: Where Studio keeps its settings within a model file's metadata.
 _KEY = "neuroscope_studio"
@@ -39,12 +36,13 @@ def to_bytes(run: TrainingSession) -> bytes:
         return path.read_bytes()
 
 
-def from_bytes(data: bytes) -> OpenedModel:
+def from_bytes(data: bytes, table: Table | None = None) -> OpenedModel:
     """Decode a model file, raising ``ValueError`` if Studio cannot use it.
 
     The network itself decides the architecture and optimizer. Only the
     dataset, batch size, and epochs come from Studio's saved settings, so the
-    two can never disagree.
+    two can never disagree. ``table`` is the user's own data, which a model
+    trained on it needs, because files never contain it.
     """
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "model.nscope"
@@ -53,22 +51,24 @@ def from_bytes(data: bytes) -> OpenedModel:
         saved = read_metadata(path).get(_KEY)
     if saved is None:
         base = _default_config(network)
-        name = dataset_label(base.data.name)
-        note = f"Model opened. It has no saved dataset, so {name} is being used."
+        note = (
+            "Model opened. It has no saved dataset, so "
+            f"{base.data.label} is being used."
+        )
     else:
-        base = RunConfig.from_json(json.dumps(saved))
-        if not _fits(network, base.data.name):
+        base = RunConfig.from_json(json.dumps(saved), table)
+        if not _fits(network, base.data):
             raise ValueError("Its layers do not match its saved dataset.")
         note = "Model opened."
     return OpenedModel(network, _matching_config(network, base), note)
 
 
-def _fits(network: Network, dataset: str) -> bool:
+def _fits(network: Network, data: Source) -> bool:
     """Whether a network has the inputs and output layer a dataset needs."""
-    output = output_for(dataset)
+    output = data.output
     return (
         bool(network.layers)
-        and network.input_size == inputs_for(dataset)
+        and network.input_size == data.inputs
         and network.layers[-1].units == output.units
         and network.layers[-1].activation == output.activation
     )
@@ -77,7 +77,7 @@ def _fits(network: Network, dataset: str) -> bool:
 def _default_config(network: Network) -> RunConfig:
     """Choose the first dataset that fits the network, preferring Two Moons."""
     for name in ("two_moons", *ALL_DATASETS):
-        if _fits(network, name):
+        if _fits(network, DataConfig(name)):
             return RunConfig().with_data(DataConfig(name))
     raise ValueError(
         "None of Studio's datasets fits this network's inputs and output layer."

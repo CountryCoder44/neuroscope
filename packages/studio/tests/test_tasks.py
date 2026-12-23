@@ -11,7 +11,7 @@ from neuroscope.studio.charts.predictions import predictions
 from neuroscope.studio.config import DataConfig, LayerConfig, MonitorConfig, RunConfig
 from neuroscope.studio.replay import heatmap_samples
 from neuroscope.studio.session import TrainingSession
-from neuroscope.studio.tasks import ALL_DATASETS, axis_label, inputs_for, output_for
+from neuroscope.studio.tasks import ALL_DATASETS, axis_label
 
 PAGES = (
     "dashboard",
@@ -54,9 +54,9 @@ def trained() -> dict[str, TrainingSession]:
 @pytest.mark.parametrize("name", ALL_DATASETS)
 def test_task_table_matches_the_datasets(name: str) -> None:
     data = load_dataset(name, samples=60)
-    output = output_for(name)
+    output = DataConfig(name).output
     assert output.task == data.task
-    assert inputs_for(name) == data.X_train.shape[1] == len(data.feature_names)
+    assert DataConfig(name).inputs == data.X_train.shape[1] == len(data.feature_names)
     assert output.units == max(1, len(data.class_names) if name in NEW[:3] else 1)
     assert len(data.class_names) <= len(theme.CLASS_STYLES)
     for loss in output.losses:
@@ -70,7 +70,7 @@ def test_changing_the_dataset_always_gives_a_usable_network(
 ) -> None:
     config = SMALL.with_data(DataConfig(old)).with_data(DataConfig(name))
     assert RunConfig.from_json(config.to_json()) == config
-    assert config.build().layers[-1].activation == output_for(name).activation
+    assert config.build().layers[-1].activation == DataConfig(name).output.activation
 
 
 def test_changing_the_dataset_keeps_a_loss_that_still_suits() -> None:
@@ -80,7 +80,7 @@ def test_changing_the_dataset_keeps_a_loss_that_still_suits() -> None:
 
 
 def test_unsuitable_loss_is_explained() -> None:
-    with pytest.raises(ValueError, match="does not suit the iris dataset"):
+    with pytest.raises(ValueError, match="does not suit Iris"):
         RunConfig(data=DataConfig("iris"))
 
 

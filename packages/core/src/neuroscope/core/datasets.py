@@ -5,38 +5,18 @@ Needs scikit-learn: install ``neuroscope-core[datasets]``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from math import ceil
-from typing import Literal
 
 import numpy as np
 
 from neuroscope.contracts import FloatArray
+from neuroscope.core.preparation import Dataset as Dataset
+from neuroscope.core.preparation import Task as Task
+from neuroscope.core.preparation import prepare
 
 DATASETS = ("xor", "two_moons", "circles")
 MULTICLASS_DATASETS = ("iris", "blobs", "spirals")
 REGRESSION_DATASETS = ("linear", "sine")
-Task = Literal["binary", "multiclass", "regression"]
-
-
-@dataclass(frozen=True, slots=True)
-class Dataset:
-    """Training and validation data with the scaling that was applied.
-
-    ``mean`` and ``scale`` come from the training rows only, so nothing about
-    the validation rows leaks into training.
-    """
-
-    name: str
-    X_train: FloatArray
-    y_train: FloatArray
-    X_val: FloatArray
-    y_val: FloatArray
-    mean: FloatArray
-    scale: FloatArray
-    task: Task = "binary"
-    feature_names: tuple[str, ...] = ("x1", "x2")
-    class_names: tuple[str, ...] = ("0", "1")
 
 
 def load_dataset(
@@ -104,8 +84,6 @@ def load_dataset(
             "one row per class or one row for regression."
         )
 
-    from sklearn.model_selection import train_test_split
-
     if name == "iris":
         from sklearn.datasets import load_iris
 
@@ -115,27 +93,16 @@ def load_dataset(
         classes = tuple(map(str, iris.target_names))
     else:
         X, y = _generate(name, samples, noise, seed)
-    X_train, X_val, y_train, y_val = train_test_split(
+    return prepare(
+        name,
         X,
         y,
-        test_size=validation_split,
-        random_state=seed,
-        stratify=y if classes else None,
-    )
-    mean = X_train.mean(axis=0) if normalize else np.zeros(X.shape[1])
-    scale = X_train.std(axis=0) if normalize else np.ones(X.shape[1])
-    scale[scale == 0] = 1
-    return Dataset(
-        name=name,
-        X_train=(X_train - mean) / scale,
-        y_train=y_train.astype(np.float64)[:, None],
-        X_val=(X_val - mean) / scale,
-        y_val=y_val.astype(np.float64)[:, None],
-        mean=mean,
-        scale=scale,
         task=task,
         feature_names=features,
         class_names=classes,
+        seed=seed,
+        validation_split=validation_split,
+        normalize=normalize,
     )
 
 

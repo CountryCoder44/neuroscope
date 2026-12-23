@@ -10,24 +10,26 @@ from neuroscope.core import Network
 from neuroscope.core.datasets import Dataset
 from neuroscope.studio import theme
 from neuroscope.studio.charts.heatmap import value_range
-from neuroscope.studio.tasks import axis_label, class_label
+from neuroscope.studio.tasks import axis_label, class_label, target_label
 
 HEIGHT = 420
+#: Beyond this, shaded regions are too hard to tell apart.
+MAP_CLASSES = 3
 
 
 def predictions(network: Network, data: Dataset, steps: int = 70) -> go.Figure:
     """Draw predictions over the feature space, or count them if it is too large.
 
-    One feature gives a curve and two give a map. Classifiers with more
-    features get a table of true and predicted classes. Scales depend only on
-    the data, so charts of different epochs can be compared.
+    Two features give a map, and one gives a curve when predicting a number.
+    Otherwise true and predicted values are compared. Scales depend only on the
+    data, so charts of different epochs can be compared.
     """
     features = data.X_train.shape[1]
-    if features == 1:
-        return _curve(network, data)
-    if features == 2:
+    if features == 2 and len(data.class_names) <= MAP_CLASSES:
         return _map(network, data, steps)
-    return _confusion(network, data)
+    if data.class_names:
+        return _confusion(network, data)
+    return _curve(network, data) if features == 1 else _agreement(network, data)
 
 
 def class_points(
@@ -90,6 +92,7 @@ def _map(network: Network, data: Dataset, steps: int) -> go.Figure:
         title = "Predicted value (background) and true values (points)"
         return theme.style(figure, title, height=HEIGHT)
     if data.task == "binary":
+        positive = class_label(data.class_names[1])
         figure.add_heatmap(
             x=xs,
             y=ys,
@@ -98,8 +101,8 @@ def _map(network: Network, data: Dataset, steps: int) -> go.Figure:
             zmax=1,
             colorscale=theme.DIVERGING,
             opacity=0.55,
-            colorbar={"title": "P(class 1)", "thickness": 10},
-            hovertemplate="P(class 1) %{z:.2f}<extra></extra>",
+            colorbar={"title": f"P({positive})", "thickness": 10},
+            hovertemplate=f"P({positive}) %{{z:.2f}}<extra></extra>",
         )
     else:
         _add_regions(figure, xs, ys, output, data.class_names)
@@ -173,8 +176,36 @@ def _curve(network: Network, data: Dataset) -> go.Figure:
     bottom, top = value_range(np.vstack([data.y_train, data.y_val]))
     margin = 0.15 * (top - bottom)
     figure.update_xaxes(title=axis_label(data, 0))
+    figure.update_yaxes(title=target_label(data))
     figure.update_yaxes(range=[bottom - margin, top + margin])
     return theme.style(figure, "Prediction and data", height=HEIGHT)
+
+
+def _agreement(network: Network, data: Dataset) -> go.Figure:
+    """Compare predicted with true values; perfect predictions lie on the line."""
+    truth = data.y_val[:, 0]
+    low, high = value_range(np.vstack([data.y_train, data.y_val]))
+    figure = go.Figure()
+    figure.add_scatter(
+        x=[low, high],
+        y=[low, high],
+        mode="lines",
+        name="Perfect",
+        line={"color": theme.MUTED, "width": 1},
+        hoverinfo="skip",
+    )
+    figure.add_scatter(
+        x=truth,
+        y=network.predict(data.X_val)[:, 0],
+        mode="markers",
+        name="Validation data",
+        marker={"color": theme.BLUE, "size": 7},
+        hovertemplate="True %{x:.3g}, predicted %{y:.3g}<extra></extra>",
+    )
+    margin = 0.15 * (high - low)
+    figure.update_xaxes(title=f"True {target_label(data)}")
+    figure.update_yaxes(title="Predicted", range=[low - margin, high + margin])
+    return theme.style(figure, "Predicted against true values", height=HEIGHT)
 
 
 def _confusion(network: Network, data: Dataset) -> go.Figure:
@@ -183,13 +214,13 @@ def _confusion(network: Network, data: Dataset) -> go.Figure:
     truth = data.y_val[:, 0].astype(int)
     output = network.predict(data.X_val)
     valid = np.isfinite(output).all(axis=1)
+    guess = output[:, 0] >= 0.5 if count == 2 else output.argmax(axis=1)
+    guess = guess.astype(int)
     counts = np.zeros((count, count), dtype=int)
-    np.add.at(counts, (truth[valid], output.argmax(axis=1)[valid]), 1)
+    np.add.at(counts, (truth[valid], guess[valid]), 1)
     largest = int(np.max(np.bincount(truth)))
     figure = go.Figure(
         go.Heatmap(
-            x=names,
-            y=names,
             z=counts,
             zmin=0,
             zmax=largest,
@@ -197,20 +228,22 @@ def _confusion(network: Network, data: Dataset) -> go.Figure:
             showscale=False,
             xgap=2,
             ygap=2,
-            hovertemplate="True %{y}, predicted %{x}: %{z}<extra></extra>",
+            text=[[f"True {t}, predicted {p}" for p in names] for t in names],
+            hovertemplate="%{text}: %{z}<extra></extra>",
         )
     )
     for i in range(count):
         for j in range(count):
             dark = counts[i, j] > largest / 2
             figure.add_annotation(
-                x=names[j],
-                y=names[i],
+                x=j,
+                y=i,
                 text=str(counts[i, j]),
                 showarrow=False,
-                font={"size": 18, "color": theme.BACKGROUND if dark else theme.TEXT},
+                font={"size": 16, "color": theme.BACKGROUND if dark else theme.TEXT},
             )
-    figure.update_xaxes(title="Predicted")
-    figure.update_yaxes(title="True", autorange="reversed")
-    theme.style(figure, "Validation samples by true and predicted class", height=HEIGHT)
-    return figure.update_layout(margin={"l": 100})
+    ticks = {"tickvals": list(range(count)), "ticktext": names, "automargin": True}
+    figure.update_xaxes(title="Predicted", **ticks)
+    figure.update_yaxes(title="True", autorange="reversed", **ticks)
+    title = "Validation samples by true and predicted class"
+    return theme.style(figure, title, height=HEIGHT)

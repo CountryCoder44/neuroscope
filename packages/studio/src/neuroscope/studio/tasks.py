@@ -1,4 +1,4 @@
-"""What each kind of problem needs from a network."""
+"""What each kind of problem needs from a network, and how to label its data."""
 
 from __future__ import annotations
 
@@ -13,12 +13,11 @@ from neuroscope.core.datasets import (
 )
 
 ALL_DATASETS = DATASETS + MULTICLASS_DATASETS + REGRESSION_DATASETS
-_INPUTS = {"iris": 4, "sine": 1}
 
 
 @dataclass(frozen=True, slots=True)
 class Output:
-    """The output layer for one kind of problem, and the losses that suit it."""
+    """The output layer for a problem, and the losses that suit it."""
 
     task: Task
     units: int
@@ -27,35 +26,19 @@ class Output:
     description: str
 
 
-_BINARY = Output(
-    "binary",
-    1,
-    "sigmoid",
-    ("binary_crossentropy", "mse"),
-    "1 sigmoid neuron, the probability of class 1",
-)
-_MULTICLASS = Output(
-    "multiclass",
-    3,
-    "softmax",
-    ("categorical_crossentropy",),
-    "3 softmax neurons, one probability per class",
-)
-_REGRESSION = Output(
-    "regression", 1, "linear", ("mse",), "1 linear neuron, the predicted number"
-)
-
-
-def output_for(dataset: str) -> Output:
-    """Return the output layer a dataset needs."""
-    if dataset in MULTICLASS_DATASETS:
-        return _MULTICLASS
-    return _REGRESSION if dataset in REGRESSION_DATASETS else _BINARY
-
-
-def inputs_for(dataset: str) -> int:
-    """Return how many features a dataset has."""
-    return _INPUTS.get(dataset, 2)
+def output_for(class_names: tuple[str, ...]) -> Output:
+    """Return the output layer for these classes, or for a number if there are none."""
+    count = len(class_names)
+    if not count:
+        text = "1 linear neuron, the predicted number"
+        return Output("regression", 1, "linear", ("mse",), text)
+    if count == 2:
+        text = f"1 sigmoid neuron, the probability of {class_label(class_names[1])}"
+        both = ("binary_crossentropy", "mse")
+        return Output("binary", 1, "sigmoid", both, text)
+    text = f"{count} softmax neurons, one probability per class"
+    losses = ("categorical_crossentropy",)
+    return Output("multiclass", count, "softmax", losses, text)
 
 
 def dataset_label(name: str) -> str:
@@ -64,8 +47,10 @@ def dataset_label(name: str) -> str:
 
 
 def class_label(name: str) -> str:
-    """Turn the class name ``0`` into ``Class 0``, and leave real names alone."""
-    return f"Class {name}" if name.isdigit() else name
+    """Turn the class name ``0`` into ``Class 0``, and shorten long names."""
+    if name.isdigit():
+        return f"Class {name}"
+    return name if len(name) <= 18 else f"{name[:17]}…"
 
 
 def axis_label(data: Dataset, feature: int) -> str:
@@ -73,3 +58,9 @@ def axis_label(data: Dataset, feature: int) -> str:
     raw = data.mean[feature] == 0 and data.scale[feature] == 1
     name = data.feature_names[feature]
     return name if raw else f"{name}, scaled"
+
+
+def target_label(data: Dataset) -> str:
+    """Name the target, saying so when its values are no longer in its own units."""
+    raw = data.target_mean == 0 and data.target_scale == 1
+    return data.target_name if raw else f"{data.target_name}, scaled"

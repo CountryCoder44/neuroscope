@@ -5,7 +5,6 @@ import streamlit as st
 from neuroscope.core import ACTIVATIONS, OPTIMIZERS
 from neuroscope.studio import limits, state
 from neuroscope.studio.config import LayerConfig, RunConfig
-from neuroscope.studio.tasks import inputs_for, output_for
 
 
 def render() -> None:
@@ -20,7 +19,7 @@ def render() -> None:
         optimizer = st.selectbox(
             "Optimizer", OPTIMIZERS, OPTIMIZERS.index(current.optimizer)
         )
-        losses = output_for(current.data.name).losses
+        losses = current.data.output.losses
         loss = st.selectbox("Loss", losses, losses.index(current.loss))
         rate = st.number_input(
             "Learning rate",
@@ -59,7 +58,7 @@ def render() -> None:
 
 def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
     st.subheader("Layers")
-    inputs = inputs_for(current.data.name)
+    inputs = current.data.inputs
     st.caption(
         f"Input: {inputs} feature{'s' if inputs > 1 else ''}, set by the dataset"
     )
@@ -94,7 +93,7 @@ def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
                 ),
             )
         )
-    st.caption(f"Output: {output_for(current.data.name).description}")
+    st.caption(f"Output: {current.data.output.description}")
     return tuple(layers)
 
 
@@ -102,7 +101,8 @@ def _load() -> None:
     file = st.file_uploader("Load a saved configuration", type="json")
     if file and st.button("Load configuration"):
         try:
-            state.new_session(RunConfig.from_json(file.getvalue().decode("utf-8")))
+            text = file.getvalue().decode("utf-8")
+            state.new_session(RunConfig.from_json(text, state.table()))
         except ValueError as error:
             st.error(f"Could not load this file. {error}")
         else:

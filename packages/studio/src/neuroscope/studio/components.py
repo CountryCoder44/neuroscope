@@ -14,7 +14,6 @@ import streamlit as st
 from neuroscope.contracts import Anomaly
 from neuroscope.studio import state, theme
 from neuroscope.studio.session import TrainingSession
-from neuroscope.studio.tasks import dataset_label
 
 CSS = f"""
 <style>
@@ -65,7 +64,7 @@ def sidebar_status() -> None:
     """Show the current run on every page."""
     run = state.session()
     with st.sidebar:
-        st.caption(f"Current run: {dataset_label(run.data.name)}")
+        st.caption(f"Current run: {run.config.data.label}")
         st.caption(f"{run.status} · epoch {run.trainer.epoch} of {run.config.epochs}")
 
 

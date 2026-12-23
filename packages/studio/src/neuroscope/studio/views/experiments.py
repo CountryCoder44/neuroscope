@@ -175,7 +175,7 @@ def _comparison(run: TrainingSession) -> None:
         [
             {
                 "Name": r.name,
-                "Dataset": r.config.data.name,
+                "Dataset": r.config.data.label,
                 "Hidden layers": ", ".join(
                     f"{h.units} {h.activation}" for h in r.config.hidden
                 ),

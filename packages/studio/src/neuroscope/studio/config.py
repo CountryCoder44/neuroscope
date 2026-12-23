@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from neuroscope.core import LOSSES, OPTIMIZERS, Dense, Network
-from neuroscope.core.datasets import Dataset, load_dataset
+from neuroscope.core.tables import Table
 from neuroscope.monitor import (
     DeadNeuronDetector,
     Monitor,
@@ -17,7 +17,9 @@ from neuroscope.monitor import (
 )
 from neuroscope.monitor.detectors import Detector
 from neuroscope.studio import limits
-from neuroscope.studio.tasks import ALL_DATASETS, inputs_for, output_for
+from neuroscope.studio.sources import DataConfig as DataConfig
+from neuroscope.studio.sources import Source, source_from_dict
+from neuroscope.studio.sources import TableConfig as TableConfig
 
 DETECTORS = tuple(d.name for d in default_detectors())
 
@@ -34,33 +36,6 @@ class LayerConfig:
         """Reject values that Studio cannot show."""
         limits.UNITS.check(self.units)
         limits.BIAS.check(self.bias_init)
-
-
-@dataclass(frozen=True, slots=True)
-class DataConfig:
-    """Arguments of ``load_dataset``."""
-
-    name: str = "two_moons"
-    samples: int = 500
-    noise: float = 0.2
-    seed: int = 42
-    validation_split: float = 0.25
-    normalize: bool = True
-
-    def __post_init__(self) -> None:
-        """Reject values that Studio cannot show."""
-        if self.name not in ALL_DATASETS:
-            raise ValueError(f"Unknown dataset {self.name!r}.")
-        limits.SAMPLES.check(self.samples)
-        limits.NOISE.check(self.noise)
-        limits.SEED.check(self.seed)
-        limits.VALIDATION_SPLIT.check(self.validation_split)
-        if not isinstance(self.normalize, bool):
-            raise ValueError("normalize must be true or false.")
-
-    def load(self) -> Dataset:
-        """Create the dataset."""
-        return load_dataset(**asdict(self))
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +79,7 @@ class RunConfig:
     which losses suit it.
     """
 
-    data: DataConfig = field(default_factory=DataConfig)
+    data: Source = field(default_factory=DataConfig)
     hidden: tuple[LayerConfig, ...] = (LayerConfig(16), LayerConfig(8))
     optimizer: str = "sgd"
     loss: str = "binary_crossentropy"
@@ -124,40 +99,45 @@ class RunConfig:
             raise ValueError(f"Unknown optimizer {self.optimizer!r}.")
         if self.loss not in LOSSES:
             raise ValueError(f"Unknown loss {self.loss!r}.")
-        losses = output_for(self.data.name).losses
+        losses = self.data.output.losses
         if self.loss not in losses:
             raise ValueError(
-                f"{self.loss} does not suit the {self.data.name} dataset. "
+                f"{self.loss} does not suit {self.data.label}. "
                 f"Use {' or '.join(losses)}."
             )
         self.build()  # Core validates activations.
 
     def build(self) -> Network:
         """Create the compiled, untrained network."""
-        output = output_for(self.data.name)
-        network = Network(inputs_for(self.data.name), seed=self.seed)
+        output = self.data.output
+        network = Network(self.data.inputs, seed=self.seed)
         for layer in self.hidden:
             network.add(Dense(layer.units, layer.activation, bias_init=layer.bias_init))
         network.add(Dense(output.units, output.activation))
         network.compile(self.optimizer, self.loss, self.learning_rate)
         return network
 
-    def with_data(self, data: DataConfig) -> RunConfig:
+    def with_data(self, data: Source) -> RunConfig:
         """Use other data, changing the loss only if it would no longer suit."""
-        losses = output_for(data.name).losses
+        losses = data.output.losses
         loss = self.loss if self.loss in losses else losses[0]
         return replace(self, data=data, loss=loss)
 
     def to_json(self) -> str:
-        """Serialize to readable JSON."""
-        return json.dumps(asdict(self), indent=2)
+        """Serialize to readable JSON. The user's own data is never included."""
+        settings = asdict(replace(self, data=DataConfig(), loss="mse"))
+        settings |= {"data": self.data.to_dict(), "loss": self.loss}
+        return json.dumps(settings, indent=2)
 
     @classmethod
-    def from_json(cls, text: str) -> RunConfig:
-        """Load a configuration, raising ``ValueError`` if it is invalid."""
+    def from_json(cls, text: str, table: Table | None = None) -> RunConfig:
+        """Load a configuration, raising ``ValueError`` if it is invalid.
+
+        ``table`` is the user's own data, for configurations that need it.
+        """
         try:
             raw: dict[str, Any] = json.loads(text)
-            data = DataConfig(**raw.pop("data"))
+            data = source_from_dict(raw.pop("data"), table)
             hidden = tuple(LayerConfig(**layer) for layer in raw.pop("hidden"))
             return cls(data=data, hidden=hidden, **raw)
         except (KeyError, TypeError, AttributeError) as error:

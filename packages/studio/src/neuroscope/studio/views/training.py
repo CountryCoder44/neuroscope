@@ -42,6 +42,11 @@ def _live() -> None:
             **accuracy(run, "Validation accuracy", m.get("val_accuracy")),
         }
     )
+    if run.data.target_scale != 1:
+        st.caption(
+            "The target is scaled, so a loss of 1 is about what always predicting "
+            "the average would give."
+        )
     batches = -(-len(run.data.X_train) // run.config.batch_size)
     metric_row(
         {

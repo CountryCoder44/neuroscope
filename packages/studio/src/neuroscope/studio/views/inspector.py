@@ -149,10 +149,14 @@ def _weights(run: TrainingSession, ref: NeuronRef) -> None:
     if ref.layer:
         names = [f"n{i}" for i in range(len(incoming))]
     else:  # Matches the diagram's labels, plus the name if it has a real one.
-        names = [
-            f"x{i}" if name.startswith("x") else f"x{i}<br>{name.removesuffix(' (cm)')}"
-            for i, name in enumerate(run.data.feature_names, 1)
-        ]
+        features = list(enumerate(run.data.feature_names, 1))
+        named = any(name not in ("x", f"x{i}") for i, name in features)
+        if named and len(features) <= 4:
+            names = [f"x{i}<br>{name.removesuffix(' (cm)')}" for i, name in features]
+        else:
+            names = [f"x{i}" for i, _ in features]
+        if named:
+            st.text("Inputs: " + ", ".join(f"x{i} = {name}" for i, name in features))
     left, right = st.columns(2)
     with left:
         show(charts.weights(incoming, names, "Incoming weights"), "incoming")

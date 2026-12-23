@@ -8,8 +8,9 @@ import streamlit as st
 
 from neuroscope.contracts import NeuronRef
 from neuroscope.core import Network
+from neuroscope.core.tables import Table
 from neuroscope.monitor.ablation import AblationResult
-from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig
+from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig, TableConfig
 from neuroscope.studio.replay import Replay
 from neuroscope.studio.session import TrainingSession
 
@@ -86,6 +87,12 @@ def playing() -> bool:
 def set_playing(value: bool) -> None:
     """Start or pause playback."""
     st.session_state[_PLAYING] = value
+
+
+def table() -> Table | None:
+    """Return the user's own data, if the current run uses it."""
+    data = session().config.data
+    return data.table if isinstance(data, TableConfig) else None
 
 
 def selected() -> NeuronRef:

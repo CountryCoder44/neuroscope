@@ -54,7 +54,7 @@ def _model_files(run: TrainingSession) -> None:
     file = load.file_uploader("Open a saved model", type="nscope")
     if file and load.button("Open model"):
         try:
-            opened = model_files.from_bytes(file.getvalue())
+            opened = model_files.from_bytes(file.getvalue(), state.table())
         except ValueError as error:
             load.error(f"Could not open this model. {error}")
             return
