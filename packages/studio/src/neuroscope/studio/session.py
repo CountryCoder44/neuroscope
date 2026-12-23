@@ -8,6 +8,7 @@ from enum import StrEnum
 from neuroscope.contracts import NetworkObservation
 from neuroscope.core import Network
 from neuroscope.studio.config import MonitorConfig, RunConfig
+from neuroscope.studio.recording import Recording
 
 
 class Status(StrEnum):
@@ -42,13 +43,14 @@ class TrainingSession:
         self.data = config.data.load()
         self.network = network or config.build()
         self.monitor = monitoring.build()
+        self.recording = Recording(self.network, self.monitor)
         self.trainer = self.network.trainer(
             self.data.X_train,
             self.data.y_train,
             epochs=config.epochs,
             batch_size=config.batch_size,
             validation_data=(self.data.X_val, self.data.y_val),
-            callbacks=[self.monitor],
+            callbacks=[self.monitor, self.recording],
         )
         self._saved_metrics: dict[str, float] = {}
         if network is not None:

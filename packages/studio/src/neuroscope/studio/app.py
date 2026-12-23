@@ -14,6 +14,7 @@ from neuroscope.studio.views import (
     diagnostics,
     experiments,
     inspector,
+    playback,
     settings,
     training,
 )
@@ -22,6 +23,7 @@ PAGES = (
     ("Dashboard", "dashboard", dashboard.render),
     ("Network Builder", "account_tree", builder.render),
     ("Training", "show_chart", training.render),
+    ("Playback", "slow_motion_video", playback.render),
     ("Network Inspector", "hub", inspector.render),
     ("Diagnostics", "stethoscope", diagnostics.render),
     ("Experiments", "science", experiments.render),

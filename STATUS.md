@@ -9,14 +9,15 @@
 - Every Version 0.1 acceptance criterion. The measurable ones are automated in
   [test_acceptance.py](tests/end_to_end/test_acceptance.py). The Studio workflow was
   also checked by hand-written script in Chrome: load an example, start, pause, resume,
-  click a neuron, read its explanation, and disable flagged neurons.
+  click a neuron, read its explanation, and disable flagged neurons. Playback was checked
+  the same way: play, pause, reach the end, and move the slider by keyboard.
 
 ## Test results
 
 | Check | Result |
 | --- | --- |
 | Core, Contracts, Monitor | 184 passed |
-| Studio | 72 passed |
+| Studio | 93 passed |
 | Integration and acceptance | 19 passed |
 | MyPy (strict) and Ruff | No errors |
 
@@ -43,4 +44,4 @@ seeds solved it.
 ## Next
 
 1. Review and merge NS-303, softmax (in progress with Codex).
-2. NS-401, NS-308, NS-307, and NS-403 can start now, in parallel.
+2. NS-308, NS-307, and NS-403 can start now, in parallel.

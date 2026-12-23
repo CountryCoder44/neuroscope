@@ -26,8 +26,8 @@ LAYER_COLORS = (
 )
 
 
-def metric(history: History, name: str) -> go.Figure:
-    """Plot a training metric with its validation counterpart."""
+def metric(history: History, name: str, epoch: int | None = None) -> go.Figure:
+    """Plot a metric with its validation counterpart, marking ``epoch`` if given."""
     figure = go.Figure()
     for key, label, color in (
         (name, "Training", theme.TRAINING),
@@ -41,6 +41,8 @@ def metric(history: History, name: str) -> go.Figure:
             mode="lines",
             line={"color": color, "width": 2},
         )
+    if epoch is not None:
+        figure.add_vline(x=epoch, line_color=theme.TEXT, line_width=1)
     figure.update_layout(hovermode="x unified")
     figure.update_xaxes(title="Epoch")
     if name == "accuracy":

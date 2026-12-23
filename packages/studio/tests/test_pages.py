@@ -17,6 +17,7 @@ PAGES = (
     "dashboard",
     "builder",
     "training",
+    "playback",
     "inspector",
     "diagnostics",
     "experiments",
@@ -113,6 +114,38 @@ def test_page_renders_for_a_reopened_model(
     app = page(name, reopened)
     assert not app.exception
     assert not any("No results yet" in i.value for i in app.info)
+
+
+def test_playback_plays_pauses_and_steps(dead: TrainingSession) -> None:
+    app = page("playback", dead)
+    tiles = {m.label: m.value for m in app.metric}
+    assert tiles["Epoch"] == "0 / 100"
+    button(app, "Forward").click().run()
+    assert app.session_state["frame"] == 1
+    button(app, "Play").click().run()
+    assert app.session_state["frame"] > 1
+    assert not app.select_slider  # It could report an old position while moving.
+    button(app, "Pause").click().run()
+    paused = app.session_state["frame"]
+    app.run()
+    assert app.session_state["frame"] == paused
+    app.select_slider[0].set_value(100).run()
+    tiles = {m.label: m.value for m in app.metric}
+    assert tiles["Epoch"] == "100 / 100"
+    assert tiles["Flagged neurons"] == str(len(dead.monitor.report().flagged_neurons()))
+    button(app, "Play").click().run()  # At the end, it starts again.
+    assert 0 < app.session_state["frame"] < 100
+    assert not app.exception
+    assert dead.trainer.epoch == 100
+
+
+def test_playback_stops_at_the_end(dead: TrainingSession) -> None:
+    app = page("playback", dead)
+    app.select_slider[0].set_value(99).run()
+    button(app, "Play").click().run()
+    app.run()
+    assert app.session_state["frame"] == 100
+    assert not app.session_state["playing"]
 
 
 def test_whole_numbers_from_a_file_work_in_decimal_controls() -> None:

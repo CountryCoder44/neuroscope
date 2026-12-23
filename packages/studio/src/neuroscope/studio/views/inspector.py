@@ -7,6 +7,7 @@ import streamlit as st
 from neuroscope.contracts import NeuronRef
 from neuroscope.studio import state, theme
 from neuroscope.studio.charts import neuron as charts
+from neuroscope.studio.charts.heatmap import activation_heatmap
 from neuroscope.studio.charts.layout import MAX_PER_LAYER
 from neuroscope.studio.charts.network import MODES, network_figure
 from neuroscope.studio.components import (
@@ -16,6 +17,7 @@ from neuroscope.studio.components import (
     number,
     show,
 )
+from neuroscope.studio.replay import heatmap_samples
 from neuroscope.studio.session import TrainingSession
 
 HISTORIES = {
@@ -129,6 +131,9 @@ def _details(run: TrainingSession, ref: NeuronRef) -> None:
             with column:
                 show(charts.history(snapshots, ref, name, HISTORIES[name]), name)
     _weights(run, ref)
+    samples, labels = heatmap_samples(run)
+    layer = run.network.inspect(samples).layers[ref.layer]
+    show(activation_heatmap(layer.activations, labels, layer.info), "heatmap")
     with st.expander("All statistics"):
         st.dataframe(
             [{"Statistic": k.replace("_", " "), "Value": v} for k, v in s.items()],

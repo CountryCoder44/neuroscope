@@ -46,6 +46,9 @@ Then try this:
 3. On **Network Inspector**, click an orange triangle to read why it was flagged.
 4. On **Experiments**, choose the flagged neurons to see what disabling them does.
 5. Load *Healthy Two Moons* and train it to compare.
+6. On **Playback**, press **Play** to watch how it learned.
+
+![Playback, showing the decision boundary partway through training](docs/images/playback.png)
 
 ## Use it from Python
 
@@ -115,6 +118,8 @@ A flag is a reason to look, not proof of a defect.
   starts with a fresh optimizer.
 - Studio opens models with two inputs, one sigmoid output, and at most 6 hidden layers of
   256 neurons.
+- Playback keeps at most about 250 epochs or 64 MB, so long runs are recorded every
+  second, fourth, or later epoch. Recordings are not saved with models.
 - In Studio, training advances only while the Training page is open.
 - Network diagrams show at most 16 neurons per layer.
 - The Dockerfile and CI workflow have not been run yet.

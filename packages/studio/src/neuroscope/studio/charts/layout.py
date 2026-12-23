@@ -14,6 +14,18 @@ MAX_PER_LAYER = 16
 
 
 @dataclass(frozen=True, slots=True)
+class FixedView:
+    """Neurons and scales to keep the same while a diagram changes over time.
+
+    ``largest`` holds the top of each scale: ``edge`` for line widths, and one
+    entry for each value view, such as ``Activation``.
+    """
+
+    neurons: tuple[tuple[int, ...], ...]
+    largest: Mapping[str, float]
+
+
+@dataclass(frozen=True, slots=True)
 class Column:
     """The neurons drawn for one layer."""
 

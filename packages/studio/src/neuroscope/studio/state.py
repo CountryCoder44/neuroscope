@@ -9,9 +9,11 @@ import streamlit as st
 from neuroscope.contracts import NeuronRef
 from neuroscope.core import Network
 from neuroscope.studio.config import HEALTHY, MonitorConfig, RunConfig
+from neuroscope.studio.replay import Replay
 from neuroscope.studio.session import TrainingSession
 
 _SESSION, _RUNS, _SELECTED, _DISABLED = "session", "runs", "selected", "disabled"
+_REPLAY, _PLAYING, _FRAME = "replay", "playing", "frame"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +49,40 @@ def new_session(
     st.session_state[_SESSION] = created
     st.session_state[_SELECTED] = NeuronRef(0, 0)
     st.session_state[_DISABLED] = ()
+    st.session_state.pop(_REPLAY, None)
+    show_frame(0)
+    set_playing(False)
     return created
+
+
+def replay() -> Replay:
+    """Return the current run's recording, prepared once and then reused."""
+    run = session()
+    cached: Replay | None = st.session_state.get(_REPLAY)
+    if cached is None or not cached.is_current(run):
+        cached = st.session_state[_REPLAY] = Replay(run)
+    return cached
+
+
+def frame() -> int:
+    """Return the position of the recorded epoch being shown."""
+    index: int = st.session_state.get(_FRAME, 0)
+    return index
+
+
+def show_frame(index: int) -> None:
+    """Choose the recorded epoch to show, by position."""
+    st.session_state[_FRAME] = index
+
+
+def playing() -> bool:
+    """Whether playback is moving by itself."""
+    return bool(st.session_state.get(_PLAYING, False))
+
+
+def set_playing(value: bool) -> None:
+    """Start or pause playback."""
+    st.session_state[_PLAYING] = value
 
 
 def selected() -> NeuronRef:

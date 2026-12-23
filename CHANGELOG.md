@@ -9,5 +9,5 @@ First working version.
   Adam, early stopping, gradient clipping, three datasets, and safe model files.
 - **Monitor:** statistics for every neuron, detection of dead, saturated, inactive,
   redundant, dominant, and unstable neurons, weight outliers, gradient problems, and numerical failures, recovery tracking, JSON and CSV export, and ablation.
-- **Studio:** building, training, inspecting, diagnosing, comparing, saving, and
+- **Studio:** building, training, replaying, inspecting, diagnosing, comparing, saving, and
   reopening networks.

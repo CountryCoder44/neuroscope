@@ -16,7 +16,7 @@ from neuroscope.contracts import (
 )
 from neuroscope.monitor import NeuronHealth
 from neuroscope.studio import theme
-from neuroscope.studio.charts.layout import Column, visible_neurons
+from neuroscope.studio.charts.layout import Column, FixedView, visible_neurons
 from neuroscope.studio.charts.training import layer_label
 
 MODES = ("Health", "Activation", "Weight", "Gradient", "Ablation")
@@ -36,21 +36,27 @@ def network_figure(
     mode: str = "Health",
     selected: NeuronRef | None = None,
     disabled: Collection[NeuronRef] = (),
+    view: FixedView | None = None,
 ) -> go.Figure:
     """Draw neurons as nodes and weights as lines.
 
     Line color shows a weight's sign and width its magnitude relative to the
     largest weight. ``disabled`` marks neurons in the Ablation view; it does
-    not change the observation. Node traces carry ``[layer, neuron]`` as custom data.
+    not change the observation. ``view`` fixes the neurons and scales. Node traces carry
+    ``[layer, neuron]`` as custom data.
     """
     layers = observation.layers
     inputs = Column(0, list(range(layers[0].info.inputs)))
     columns = [
-        Column(i + 1, visible_neurons(layer, health, selected))
+        Column(
+            i + 1,
+            list(view.neurons[i]) if view else visible_neurons(layer, health, selected),
+        )
         for i, layer in enumerate(layers)
     ]
+    scales = view.largest if view else {}
     figure = go.Figure()
-    _add_edges(figure, layers, [inputs, *columns])
+    _add_edges(figure, layers, [inputs, *columns], scales.get("edge"))
     figure.add_scatter(
         x=[0] * len(inputs.neurons),
         y=[inputs.y(k) for k in range(len(inputs.neurons))],
@@ -70,7 +76,7 @@ def network_figure(
             figure, layers, columns, dict.fromkeys(disabled, _DISABLED), _ACTIVE
         )
     else:
-        _add_value_nodes(figure, layers, columns, mode)
+        _add_value_nodes(figure, layers, columns, mode, scales.get(mode))
     if selected:
         _add_selection(figure, columns, selected)
     for column, layer in zip(columns, layers, strict=True):
@@ -92,13 +98,17 @@ def network_figure(
 
 
 def _add_edges(
-    figure: go.Figure, layers: tuple[LayerObservation, ...], columns: list[Column]
+    figure: go.Figure,
+    layers: tuple[LayerObservation, ...],
+    columns: list[Column],
+    largest: float | None,
 ) -> None:
     """Add weights grouped by sign and width, to keep the trace count small."""
-    largest = (
-        max(float(np.nan_to_num(np.abs(layer.weights)).max()) for layer in layers)
-        or 1.0
-    )
+    if largest is None:
+        largest = max(
+            float(np.nan_to_num(np.abs(layer.weights)).max()) for layer in layers
+        )
+    largest = largest or 1.0
     paths: dict[tuple[bool, int], tuple[list[float | None], list[float | None]]]
     paths = defaultdict(lambda: ([], []))
     for layer, left, right in zip(layers, columns, columns[1:], strict=False):
@@ -168,10 +178,11 @@ def _add_value_nodes(
     layers: tuple[LayerObservation, ...],
     columns: list[Column],
     mode: str,
+    largest: float | None,
 ) -> None:
     xs, ys, refs, values = [], [], [], []
     for layer, column in zip(layers, columns, strict=True):
-        layer_values = _node_values(layer, mode)
+        layer_values = node_values(layer, mode)
         for k, j in enumerate(column.neurons):
             xs.append(column.x)
             ys.append(column.y(k))
@@ -188,6 +199,7 @@ def _add_value_nodes(
             "color": values,
             "colorscale": theme.SEQUENTIAL,
             "cmin": 0,
+            "cmax": largest or None,
             "line": _ring(theme.SURFACE),
             "colorbar": {
                 "title": {"text": _VALUE_NAMES[mode], "side": "right"},
@@ -201,7 +213,8 @@ def _add_value_nodes(
     )
 
 
-def _node_values(layer: LayerObservation, mode: str) -> FloatArray:
+def node_values(layer: LayerObservation, mode: str) -> FloatArray:
+    """Return the number each neuron's color stands for in a value view."""
     if mode == "Weight":
         result: FloatArray = np.linalg.norm(layer.weights, axis=0)
         return result
