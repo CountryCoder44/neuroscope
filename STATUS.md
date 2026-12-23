@@ -16,7 +16,7 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 212 passed |
+| Core, Contracts, Monitor | 258 passed |
 | Studio | 96 passed |
 | Integration and acceptance | 21 passed |
 | MyPy (strict) and Ruff | No errors |
@@ -33,6 +33,16 @@ checksums. Each was rejected with the documented error or loaded as a working mo
 
 On 10 other random Iris splits, validation accuracy ranged from 93.3% to 100%.
 
+The other datasets, each trained for 100 epochs with seeds 0 to 9:
+
+| Dataset | Result on validation data |
+| --- | --- |
+| Iris | 86.8% to 100% accuracy, 95.8% on average (38 samples) |
+| Blobs | 100% accuracy every time |
+| Spirals | 99.2% to 100% accuracy |
+| Linear | Loss 1.6% to 3.6% of always predicting the mean |
+| Sine | Loss 6.6% to 10.2% of always predicting the mean |
+
 XOR depends on the starting weights: with an 8-neuron ReLU network and Adam, 19 of 20
 seeds solved it.
 
@@ -46,4 +56,4 @@ seeds solved it.
 
 ## Next
 
-NS-304 is in progress with Codex. NS-308 and NS-403 can start now, in parallel.
+NS-305, NS-308, and NS-403 can start now, in parallel.
