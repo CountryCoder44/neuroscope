@@ -12,4 +12,5 @@ htmlcov/
 .env
 .streamlit/secrets.toml
 *.nscope
+*.nscheckpoint
 diagnostics.json

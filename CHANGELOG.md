@@ -12,6 +12,6 @@ First working version.
 - **Monitor:** statistics for every neuron, detection of dead, saturated, inactive,
   redundant, dominant, and unstable neurons, weight outliers, gradient problems, and numerical failures, recovery tracking, JSON and CSV export, ablation, and an optional
   [PyTorch adapter](docs/api/pytorch.md).
-- **Studio:** building, training, replaying, inspecting, diagnosing, comparing, saving, and
-  reopening networks, for built-in data or
+- **Studio:** building, training, replaying, inspecting, diagnosing, comparing designs, saving,
+  resuming, and reopening networks, for built-in data or
   your own CSV file, to predict a class or a number.

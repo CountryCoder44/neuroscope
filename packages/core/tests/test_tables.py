@@ -116,6 +116,7 @@ def test_unused_columns_may_have_gaps() -> None:
         (b"PK\x00\x00,\n", "not a text file"),
         (b'x,y\n"1,2\n' * 3, "cannot be read"),
     ],
+    ids=lambda value: str(value)[:30],
 )
 def test_bad_files(data: bytes, message: str) -> None:
     with pytest.raises(TableError, match=message):
@@ -184,7 +185,9 @@ def test_random_files_never_crash() -> None:
             continue
 
 
-@pytest.mark.parametrize("data", [b"x" * 200_000 + b",b\n1,2", b"a,b\r1,2", b"\r\r"])
+@pytest.mark.parametrize(
+    "data", [b"x" * 200_000 + b",b\n1,2", b"a,b\r1,2", b"\r\r"], ids=range(3)
+)
 def test_strange_first_lines_are_explained(data: bytes) -> None:
     with pytest.raises(TableError):
         read_csv(data)

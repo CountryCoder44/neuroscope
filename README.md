@@ -133,7 +133,7 @@ A flag is a reason to look, not proof of a defect.
   and [PyTorch models](docs/api/pytorch.md)
 - Saving [models](docs/api/model-files.md) and [checkpoints](docs/api/checkpoints.md)
 - [Neuron ablation](docs/diagnostics/ablation.md) and [what monitoring costs](docs/benchmarks.md)
-- [Roadmap](ROADMAP.md), [current status](STATUS.md), and [open tasks](TASKS.md)
+- [Roadmap](ROADMAP.md), [current status](STATUS.md), [open tasks](TASKS.md), and [release steps](RELEASING.md)
 - [Contributing](CONTRIBUTING.md), and [rules for AI agents](AGENTS.md)
 
 ## License

@@ -6,14 +6,12 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-405 | Compare network designs in Studio | Agent 3 | Medium | |
 | NS-403 | Run and verify the Docker image and CI | Agent 4 | High | |
 
 ## Acceptance criteria
 
 Every task also needs tests, passing checks, and updated documentation.
 
-- **NS-405** Designs are trained on the same data, and results come from real runs.
 - **NS-403** The image builds and serves Studio. CI passes on Windows and Linux.
 
 ## Done
@@ -39,4 +37,5 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-401 | Training playback and activation heatmaps | Lead |
 | NS-402 | Browser tests | Lead |
 | NS-404 | Benchmarks for training and monitoring overhead | Codex |
+| NS-405 | Compare network designs in Studio | Codex |
 | NS-501 | PyTorch adapter as an optional extra | Codex |

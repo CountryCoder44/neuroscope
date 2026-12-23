@@ -8,18 +8,25 @@
   [changelog](CHANGELOG.md).
 - Every Version 0.1 acceptance criterion. The measurable ones are automated in
   [test_acceptance.py](tests/end_to_end/test_acceptance.py). The Studio workflow was
-  also checked by hand-written script in Chrome: load an example, start, pause, resume,
-  click a neuron, read its explanation, and disable flagged neurons. Playback was checked
-  the same way: play, pause, reach the end, and move the slider by keyboard.
+  also run in Chrome by [browser tests](tests/browser/test_studio.py): train an example,
+  click neurons, pause, save and open a checkpoint, play a recording, and train on a CSV
+  file.
 
 ## Test results
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 298 passed |
-| Studio | 245 passed |
-| Integration and acceptance | 22 passed |
+| Core, Contracts, Monitor | 341 passed |
+| Studio | 366 passed |
+| Integration and acceptance | 25 passed |
+| PyTorch adapter, with PyTorch 2.16 | 16 passed |
+| Browser, in Chrome | 3 passed |
 | MyPy (strict) and Ruff | No errors |
+
+The same tests, except PyTorch, also pass on Python 3.11 with the oldest versions of the
+dependencies that the packages accept.
+
+The PyTorch adapter gave exactly the same gradients as PyTorch for 200 random networks.
 
 The model file loader was also given about 60,000 randomly damaged files, with valid
 checksums. Each was rejected with the documented error or loaded as a working model.
@@ -53,11 +60,11 @@ seeds solved it.
 ## Known issues
 
 - The Dockerfile and CI workflow have never been run (NS-403).
-- Studio's browser check is not part of the test suite (NS-402).
 - Each refresh during training redraws four charts, so 100 epochs take several times
   longer in Studio than in Python.
 - See also the limitations in the [README](README.md#limitations).
 
 ## Next
 
-NS-306, NS-310, NS-403, and NS-404 can start now, in parallel.
+NS-403: run CI and the Docker image on GitHub. Then the steps in
+[RELEASING.md](RELEASING.md).

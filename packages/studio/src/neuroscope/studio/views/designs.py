@@ -80,7 +80,7 @@ def _setup() -> None:
         )
         settings.append((widths, activation))
     st.write(
-        f"{count} designs × {n} seeds × {config.epochs} epochs "
+        f"{count} designs x {n} seeds x {config.epochs} epochs "
         f"= {count * n * config.epochs:,} total epochs"
     )
     try:
