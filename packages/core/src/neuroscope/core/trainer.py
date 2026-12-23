@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from neuroscope.contracts import (
     BatchEnd,
@@ -94,6 +96,31 @@ class Trainer:
         self._clip_norm = clip_norm
         self._rng = rng
         self._started = False
+        self._in_epoch = False
+
+    def save_checkpoint(self, path: str | Path) -> None:
+        """Save a restartable snapshot between calls to run_epoch."""
+        from neuroscope.core.checkpoints import save
+
+        if self._in_epoch:
+            raise RuntimeError("Save checkpoints between epochs.")
+        save(self, path)
+
+    @classmethod
+    def resume(
+        cls,
+        path: str | Path,
+        X: ArrayLike,
+        y: ArrayLike,
+        *,
+        validation_data: tuple[ArrayLike, ArrayLike] | None = None,
+        callbacks: Sequence[TrainingCallback] = (),
+        epochs: int | None = None,
+    ) -> Trainer:
+        """Restore training on the same rows with optional new callbacks and total."""
+        from neuroscope.core.checkpoints import resume
+
+        return resume(path, X, y, validation_data, callbacks, epochs)
 
     @property
     def epoch(self) -> int:
@@ -127,6 +154,12 @@ class Trainer:
         """
         if self.finished:
             raise RuntimeError("Training has finished.")
+        self._in_epoch = True
+        metrics = self._advance()
+        self._in_epoch = False
+        return metrics
+
+    def _advance(self) -> dict[str, float]:
         if not self._started:
             self._begin()
         epoch = self.epoch + 1

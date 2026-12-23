@@ -16,13 +16,17 @@
 
 | Check | Result |
 | --- | --- |
-| Core, Contracts, Monitor | 258 passed |
+| Core, Contracts, Monitor | 298 passed |
 | Studio | 245 passed |
-| Integration and acceptance | 21 passed |
+| Integration and acceptance | 22 passed |
 | MyPy (strict) and Ruff | No errors |
 
 The model file loader was also given about 60,000 randomly damaged files, with valid
 checksums. Each was rejected with the documented error or loaded as a working model.
+
+Checkpoints were tested with 221 random training runs, stopped and resumed at random
+epochs. Each gave exactly the same parameters, optimizer state, and history as an
+unbroken run.
 
 | Demonstration | Result |
 | --- | --- |
@@ -56,4 +60,4 @@ seeds solved it.
 
 ## Next
 
-NS-308 is in progress with Codex. NS-306 and NS-403 can start now, in parallel.
+NS-306, NS-310, NS-403, and NS-404 can start now, in parallel.
