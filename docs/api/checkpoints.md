@@ -70,6 +70,19 @@ including from an epoch callback, raises `RuntimeError`.
   event is 41. A new Monitor starts its own diagnostic history. If a
   callback influences training, reproduce that behavior separately.
 
+## In Studio
+
+**Save checkpoint** on the Dashboard saves a run that has trained for at least
+one epoch, and **Open file** brings it back paused at that epoch. The
+remaining epochs give exactly the same weights and metrics as a run that never
+stopped. Diagnostics and playback are not part of the file, so they start again
+from the epoch where the run was resumed. A condition that was flagged before
+can take a few epochs to be flagged again.
+
+Studio only opens checkpoints it saved, because the file must say which data to
+use. From Python, `save_checkpoint(path, metadata={...})` stores any JSON data
+of your own, and `neuroscope.core.checkpoints.read_metadata(path)` returns it.
+
 ## Why weights and a seed are insufficient
 
 Consider one weight w initialized to 1 and two single-example batches

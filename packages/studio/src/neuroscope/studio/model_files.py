@@ -15,7 +15,7 @@ from neuroscope.studio.sources import Source
 from neuroscope.studio.tasks import ALL_DATASETS
 
 #: Where Studio keeps its settings within a model file's metadata.
-_KEY = "neuroscope_studio"
+KEY = "neuroscope_studio"
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +29,7 @@ class OpenedModel:
 
 def to_bytes(run: TrainingSession) -> bytes:
     """Encode the network with the settings needed to continue in Studio."""
-    metadata: dict[str, object] = {_KEY: json.loads(run.config.to_json())}
+    metadata: dict[str, object] = {KEY: json.loads(run.config.to_json())}
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "model.nscope"
         run.network.save(path, metadata)
@@ -48,7 +48,7 @@ def from_bytes(data: bytes, table: Table | None = None) -> OpenedModel:
         path = Path(folder) / "model.nscope"
         path.write_bytes(data)
         network = Network.load(path)
-        saved = read_metadata(path).get(_KEY)
+        saved = read_metadata(path).get(KEY)
     if saved is None:
         base = _default_config(network)
         note = (
@@ -57,13 +57,13 @@ def from_bytes(data: bytes, table: Table | None = None) -> OpenedModel:
         )
     else:
         base = RunConfig.from_json(json.dumps(saved), table)
-        if not _fits(network, base.data):
+        if not fits(network, base.data):
             raise ValueError("Its layers do not match its saved dataset.")
         note = "Model opened."
-    return OpenedModel(network, _matching_config(network, base), note)
+    return OpenedModel(network, matching_config(network, base), note)
 
 
-def _fits(network: Network, data: Source) -> bool:
+def fits(network: Network, data: Source) -> bool:
     """Whether a network has the inputs and output layer a dataset needs."""
     output = data.output
     return (
@@ -77,14 +77,14 @@ def _fits(network: Network, data: Source) -> bool:
 def _default_config(network: Network) -> RunConfig:
     """Choose the first dataset that fits the network, preferring Two Moons."""
     for name in ("two_moons", *ALL_DATASETS):
-        if _fits(network, DataConfig(name)):
+        if fits(network, DataConfig(name)):
             return RunConfig().with_data(DataConfig(name))
     raise ValueError(
         "None of Studio's datasets fits this network's inputs and output layer."
     )
 
 
-def _matching_config(network: Network, base: RunConfig) -> RunConfig:
+def matching_config(network: Network, base: RunConfig) -> RunConfig:
     """Describe the network in Studio's terms, or explain why that is impossible."""
     try:
         optimizer, loss = network.optimizer, network.loss

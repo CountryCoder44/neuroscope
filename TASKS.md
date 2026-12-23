@@ -6,7 +6,6 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 | ID | Task | Owner | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| NS-310 | Save and resume checkpoints in Studio | Agent 3 | Medium | |
 | NS-405 | Compare network designs in Studio | Agent 3 | Medium | |
 | NS-402 | Browser tests in CI | Agent 4 | Medium | |
 | NS-403 | Run and verify the Docker image and CI | Agent 4 | High | |
@@ -16,7 +15,6 @@ The lead updates this file. To claim a task, follow [AGENTS.md](AGENTS.md).
 
 Every task also needs tests, passing checks, and updated documentation.
 
-- **NS-310** A run resumed in Studio matches one that never stopped.
 - **NS-405** Designs are trained on the same data, and results come from real runs.
 - **NS-402** Starts Studio, trains the dead-neuron example, and selects a neuron.
 - **NS-403** The image builds and serves Studio. CI passes on Windows and Linux.
@@ -41,5 +39,6 @@ Every task also needs tests, passing checks, and updated documentation.
 | NS-307 | Export ablation results from Studio | Lead |
 | NS-308 | Training checkpoints that include optimizer state | Codex |
 | NS-309 | Save and open models in Studio | Lead |
+| NS-310 | Save and resume checkpoints in Studio | Lead |
 | NS-401 | Training playback and activation heatmaps | Lead |
 | NS-404 | Benchmarks for training and monitoring overhead | Codex |

@@ -30,6 +30,11 @@ def _live() -> None:
         st.rerun()  # Redraw the whole page, which also ends the timer.
     _controls(run)
     st.progress(run.trainer.epoch / run.config.epochs)
+    if run.resumed_from:
+        st.caption(
+            f"Resumed at epoch {run.resumed_from}. Diagnostics and playback cover "
+            "only the epochs since then."
+        )
     if run.trainer.history.stop_reason:
         st.caption(run.trainer.history.stop_reason)
     m = run.metrics

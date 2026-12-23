@@ -48,7 +48,11 @@ def new_session(
     if monitoring is None:
         old: TrainingSession | None = st.session_state.get(_SESSION)
         monitoring = old.monitoring if old else MonitorConfig()
-    created = TrainingSession(config, monitoring, network)
+    return use_session(TrainingSession(config, monitoring, network))
+
+
+def use_session(created: TrainingSession) -> TrainingSession:
+    """Make this the current run."""
     st.session_state[_SESSION] = created
     st.session_state[_SELECTED] = NeuronRef(0, 0)
     st.session_state[_DISABLED] = ()

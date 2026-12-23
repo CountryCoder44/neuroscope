@@ -48,18 +48,24 @@ class Recording(Callback):
         monitor: Monitor,
         max_frames: int = MAX_FRAMES,
         max_bytes: int = MAX_BYTES,
+        start: int = 0,
     ) -> None:
-        """Start empty."""
-        self.epoch = 0
+        """Start empty. ``start`` is the epoch a resumed run continues from."""
+        self.epoch = self._start = start
         self.interval = 1
         self._network, self._monitor = network, monitor
         size = sum(p.nbytes for p in network.parameters)
         self._limit = max(2, min(max_frames, max_bytes // size))
         self._frames: list[Frame] = []
 
+    @property
+    def started(self) -> bool:
+        """Whether any training has been recorded."""
+        return self.epoch > self._start
+
     def on_train_begin(self, event: TrainBegin) -> None:
         """Record the starting point."""
-        self.epoch, self.interval = 0, 1
+        self.epoch, self.interval = self._start, 1
         self._frames = [self._frame()]
 
     def on_epoch_end(self, event: EpochEnd) -> None:

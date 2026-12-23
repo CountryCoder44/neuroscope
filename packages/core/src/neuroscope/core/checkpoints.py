@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -29,10 +30,12 @@ def _buffers(model: Network) -> list[list[FloatArray]]:
     raise ModelFileError("Checkpoints support only SGD and Adam")
 
 
-def save(trainer: Trainer, path: str | Path) -> None:
+def save(
+    trainer: Trainer, path: str | Path, metadata: dict[str, object] | None = None
+) -> None:
     """Persist a compiled network, optimizer buffers and trainer state."""
     model = trainer.network
-    header = _header(model)
+    header = _header(model, metadata)
     _, shapes = _parse(header)
     state = encode(trainer)
     validate(state)
@@ -81,20 +84,12 @@ def _data(
     raise ModelFileError(f"The {name} data differs from the checkpoint.")
 
 
-def resume(
-    path: str | Path,
-    X: ArrayLike,
-    y: ArrayLike,
-    validation_data: tuple[ArrayLike, ArrayLike] | None,
-    callbacks: Sequence[TrainingCallback],
-    epochs: int | None,
-) -> Trainer:
-    """Restore a trainer with a fresh callback lifecycle."""
+def _read(path: str | Path) -> tuple[Network, dict[str, Any]]:
+    """Restore a network with its optimizer buffers, and return the header."""
     with read_records(path, CHECKPOINT) as (header, stream):
         integer(header["checkpoint_version"], "checkpoint version", 1, 2)
         model, shapes = _network(header, stream)
-        state = header["trainer"]
-        history, early, rng = validate(state)
+        validate(header["trainer"])
         initialized = header["initialized"]
         if type(initialized) is not bool:
             raise ModelFileError("Invalid optimizer initialization flag")
@@ -111,7 +106,27 @@ def resume(
                 group.extend(read_arrays(stream, shapes))
             if isinstance(opt, Adam) and any(np.any(v < 0) for v in opt._v):
                 raise ModelFileError("Negative Adam second moment")
+    return model, header
 
+
+def read_metadata(path: str | Path) -> dict[str, object]:
+    """Return a checkpoint's metadata after validating the entire file."""
+    metadata: dict[str, object] = _read(path)[1]["metadata"]
+    return metadata
+
+
+def resume(
+    path: str | Path,
+    X: ArrayLike,
+    y: ArrayLike,
+    validation_data: tuple[ArrayLike, ArrayLike] | None,
+    callbacks: Sequence[TrainingCallback],
+    epochs: int | None,
+) -> Trainer:
+    """Restore a trainer with a fresh callback lifecycle."""
+    model, header = _read(path)
+    state = header["trainer"]
+    history, early, rng = validate(state)
     completed = len(history.epochs)
     total = state["epochs"] if epochs is None else epochs
     if type(total) is not int or total < max(1, completed):

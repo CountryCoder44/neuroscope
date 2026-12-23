@@ -9,6 +9,7 @@ import pytest
 
 from neuroscope.contracts import BatchEnd, Callback
 from neuroscope.core import SGD, Dense, EarlyStopping, ModelFileError, Network, Trainer
+from neuroscope.core.checkpoints import read_metadata
 
 X = np.random.default_rng(71).normal(size=(19, 2))
 Y = np.arange(19) % 3
@@ -181,3 +182,27 @@ def test_momentum_example() -> None:
     assert run([0, 2]) == pytest.approx(0.96)
     assert run([0, 2], True) == pytest.approx(1.01)
     assert run([2, 0]) == pytest.approx(1.04)
+
+
+def test_metadata_is_kept_and_validated(tmp_path: Path) -> None:
+    model = Network(2, seed=0).add(Dense(1, "sigmoid"))
+    model.compile("adam", "binary_crossentropy")
+    X, y = np.eye(2), np.array([0.0, 1.0])
+    trainer = model.trainer(X, y, epochs=3)
+    trainer.run_epoch()
+    path = tmp_path / "run.nscheckpoint"
+    trainer.save_checkpoint(path, {"note": [1, None, "é"]})
+    assert read_metadata(path) == {"note": [1, None, "é"]}
+    assert Trainer.resume(path, X, y).epoch == 1
+    with pytest.raises(ModelFileError):
+        trainer.save_checkpoint(path, {"note": object()})
+
+
+def test_callbacks_can_be_added_only_before_training() -> None:
+    model = Network(2, seed=0).add(Dense(1, "sigmoid"))
+    model.compile("sgd", "binary_crossentropy")
+    trainer = model.trainer(np.eye(2), np.array([0.0, 1.0]), epochs=3)
+    trainer.add_callback(Callback())
+    trainer.run_epoch()
+    with pytest.raises(RuntimeError, match="before training"):
+        trainer.add_callback(Callback())

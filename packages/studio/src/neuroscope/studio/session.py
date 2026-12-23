@@ -6,7 +6,7 @@ import time
 from enum import StrEnum
 
 from neuroscope.contracts import NetworkObservation
-from neuroscope.core import Network
+from neuroscope.core import Network, Trainer
 from neuroscope.studio.config import MonitorConfig, RunConfig
 from neuroscope.studio.recording import Recording
 
@@ -32,26 +32,38 @@ class TrainingSession:
         config: RunConfig,
         monitoring: MonitorConfig,
         network: Network | None = None,
+        trainer: Trainer | None = None,
     ) -> None:
         """Build everything from configuration.
 
         A saved ``network`` keeps its weights and is examined straight away,
-        so it can be explored without training.
+        so it can be explored without training. A ``trainer`` restored from a
+        checkpoint also keeps its history and optimizer state.
         """
         self.config = config
         self.monitoring = monitoring
         self.data = config.data.load()
-        self.network = network or config.build()
+        if trainer is None:
+            self.network = network or config.build()
+            trainer = self.network.trainer(
+                self.data.X_train,
+                self.data.y_train,
+                epochs=config.epochs,
+                batch_size=config.batch_size,
+                validation_data=(self.data.X_val, self.data.y_val),
+            )
+        else:
+            self.network = trainer.network
+        self.trainer = trainer
         self.monitor = monitoring.build()
-        self.recording = Recording(self.network, self.monitor)
-        self.trainer = self.network.trainer(
-            self.data.X_train,
-            self.data.y_train,
-            epochs=config.epochs,
-            batch_size=config.batch_size,
-            validation_data=(self.data.X_val, self.data.y_val),
-            callbacks=[self.monitor, self.recording],
-        )
+        self.resumed_from = trainer.epoch
+        self.recording = Recording(self.network, self.monitor, start=trainer.epoch)
+        trainer.add_callback(self.monitor)
+        trainer.add_callback(self.recording)
+        if trainer.epoch:
+            self.monitor.examine(
+                self.network, self.data.X_train, self.data.y_train, trainer.epoch
+            )
         self._saved_metrics: dict[str, float] = {}
         if network is not None:
             self.monitor.examine(network, self.data.X_train, self.data.y_train)

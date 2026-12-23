@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from neuroscope.studio import model_files, state
+from neuroscope.studio import checkpoint_files, model_files, state
 from neuroscope.studio.charts.network import network_figure
 from neuroscope.studio.components import accuracy, metric_row, number, show
 from neuroscope.studio.config import PRESETS
@@ -36,28 +36,57 @@ def render() -> None:
                 state.new_session(config)
                 st.toast(f"Loaded {name}. Open Training to start it.")
                 st.rerun()
-    _model_files(run)
+    _saved_work(run)
     show(network_figure(run.observe(), report.health), "dashboard_network")
 
 
-def _model_files(run: TrainingSession) -> None:
-    st.subheader("Model files")
+def _saved_work(run: TrainingSession) -> None:
+    st.subheader("Save and open")
     save, load = st.columns(2, gap="large")
-    save.caption("Saves the current network with its weights and settings.")
-    save.download_button(
+    save.caption(
+        "A model is the network, to use or share. A checkpoint also remembers how "
+        "training was going, so it can continue exactly where it stopped."
+    )
+    model, checkpoint = save.columns(2)
+    model.download_button(
         "Save model",
         lambda: model_files.to_bytes(run),
         "model.nscope",
         disabled=not run.metrics,
         help="Train the network first",
+        width="stretch",
     )
-    file = load.file_uploader("Open a saved model", type="nscope")
-    if file and load.button("Open model"):
+    checkpoint.download_button(
+        "Save checkpoint",
+        lambda: checkpoint_files.to_bytes(run),
+        "run.nscheckpoint",
+        disabled=not run.trainer.epoch,
+        help="Train the network first",
+        width="stretch",
+    )
+    file = load.file_uploader(
+        "Open a saved model or checkpoint", type=["nscope", "nscheckpoint"]
+    )
+    if file and load.button("Open file"):
         try:
-            opened = model_files.from_bytes(file.getvalue(), state.table())
+            if file.name.endswith(".nscheckpoint"):
+                note = _open_checkpoint(file.getvalue(), run)
+            else:
+                note = _open_model(file.getvalue())
         except ValueError as error:
-            load.error(f"Could not open this model. {error}")
+            load.error(f"Could not open this file. {error}")
             return
-        state.new_session(opened.config, network=opened.network)
-        st.toast(opened.note)
+        st.toast(note)
         st.rerun()
+
+
+def _open_model(data: bytes) -> str:
+    opened = model_files.from_bytes(data, state.table())
+    state.new_session(opened.config, network=opened.network)
+    return opened.note
+
+
+def _open_checkpoint(data: bytes, run: TrainingSession) -> str:
+    opened = checkpoint_files.from_bytes(data, run.monitoring, state.table())
+    state.use_session(opened)
+    return f"Checkpoint opened at epoch {opened.trainer.epoch}."

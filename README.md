@@ -114,8 +114,9 @@ A flag is a reason to look, not proof of a defect.
 
 - Networks are fully connected. Your own data must be a table of numbers
   with [at most 16 features and 8 classes](docs/api/csv.md).
-- Saved models do not include training history or optimizer state, so further training
-  starts with a fresh optimizer.
+- Saved models start further training with a fresh optimizer.
+  [Checkpoints](docs/api/checkpoints.md) continue exactly, but not diagnostics or
+  playback.
 - Studio opens models whose inputs and output layer fit one of its datasets, or your own data, with at
   most 6 hidden layers of 256 neurons.
 - Playback keeps at most about 250 epochs or 64 MB, so long runs are recorded every

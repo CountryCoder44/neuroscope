@@ -99,14 +99,17 @@ class Monitor(Callback):
         self._batch_failure: Finding | None = None
         self._diagnosed = 0
 
-    def examine(self, model: InspectableModel, X: FloatArray, y: FloatArray) -> None:
+    def examine(
+        self, model: InspectableModel, X: FloatArray, y: FloatArray, epoch: int = 0
+    ) -> None:
         """Take one snapshot of a model that is not being trained.
 
         Replaces any earlier history. One snapshot gives full statistics, but
-        conditions that must last several epochs are not flagged.
+        conditions that must last several epochs are not flagged. ``epoch`` is
+        how long the model has been trained, if known.
         """
         self.on_train_begin(TrainBegin(model, X, y, epochs=0, batch_size=len(X)))
-        self.on_epoch_end(EpochEnd(model, 0, {}, float("nan"), lambda: None))
+        self._diagnose(EpochEnd(model, epoch, {}, float("nan"), lambda: None))
 
     def on_train_begin(self, event: TrainBegin) -> None:
         """Forget earlier runs and choose the diagnostic sample."""
@@ -134,6 +137,10 @@ class Monitor(Callback):
             raise RuntimeError("Monitor received an epoch before training began.")
         if event.epoch % self.interval and self._batch_failure is None:
             return
+        self._diagnose(event)
+
+    def _diagnose(self, event: EpochEnd) -> None:
+        assert self._sample is not None
         X, y = self._sample
         observation = event.model.inspect(X, y if self.track_gradients else None)
         previous = self._previous.layers if self._previous else observation.layers

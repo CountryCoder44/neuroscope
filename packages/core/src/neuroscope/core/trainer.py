@@ -98,13 +98,24 @@ class Trainer:
         self._started = False
         self._in_epoch = False
 
-    def save_checkpoint(self, path: str | Path) -> None:
-        """Save a restartable snapshot between calls to run_epoch."""
+    def add_callback(self, callback: TrainingCallback) -> None:
+        """Add a callback, which runs after the others. Do so before training."""
+        if self._started:
+            raise RuntimeError("Add callbacks before training starts.")
+        self._callbacks = (*self._callbacks, callback)
+
+    def save_checkpoint(
+        self, path: str | Path, metadata: dict[str, object] | None = None
+    ) -> None:
+        """Save a restartable snapshot between calls to run_epoch.
+
+        ``metadata`` is any JSON data; ``read_metadata`` returns it.
+        """
         from neuroscope.core.checkpoints import save
 
         if self._in_epoch:
             raise RuntimeError("Save checkpoints between epochs.")
-        save(self, path)
+        save(self, path, metadata)
 
     @classmethod
     def resume(

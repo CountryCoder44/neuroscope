@@ -19,7 +19,7 @@ SPEEDS = {"Slow": 80, "Normal": 40, "Fast": 15}
 def render() -> None:
     """Draw the page. Only the fragment reruns during playback."""
     run = state.session()
-    if not run.recording.epoch:
+    if not run.recording.started:
         st.info("Nothing is recorded yet. Train this network on the Training page.")
         return
     moving = state.playing()
