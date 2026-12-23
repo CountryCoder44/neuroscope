@@ -38,12 +38,11 @@ network stays uncompiled. A compiled one restores its loss and a fresh SGD
 (learning rate and momentum) or Adam (learning rate, both betas and epsilon).
 Custom optimizers, including subclasses, are rejected.
 
-This is a model snapshot. A training checkpoint would also need the current
-training position, random generator states and optimizer history. SGD uses
-previous velocity in its next update. Adam uses running gradient averages and
-a step counter. Those start fresh on load, so further training can follow a
-different path. Data, preprocessing, callbacks and training history are omitted.
-Record feature order and preprocessing details in metadata if needed.
+Loading a model starts SGD velocity and Adam's running averages and step
+counter fresh. To continue the same training run, use a
+[training checkpoint](checkpoints.md). It also restores the shuffle order
+and epoch history. Both formats omit examples and callbacks. Record feature
+order and preprocessing details in model metadata if needed.
 
 ## Format version 1
 

@@ -1,33 +1,23 @@
 """Bounded JSON and float64 NPY records for NeuroScope networks."""
 
-import json
 import math
 from dataclasses import asdict
 from importlib.metadata import version
 from io import BytesIO
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
-from zlib import crc32
 
-import numpy as np
-
+from neuroscope.core._records import MODEL, read_arrays, read_records, write_records
+from neuroscope.core._records import ModelFileError as ModelFileError
 from neuroscope.core.dense import Dense
 from neuroscope.core.network import Network
 from neuroscope.core.optimizers import SGD, Adam, Optimizer
 
-_MAGIC = b"NSCOPE\n"
-_HEADER = 1024**2
 _LIMIT = 8_000_000
-_MAX_FILE = 68 * 1024**2
 _SETTINGS = {
     "SGD": ("learning_rate", "momentum"),
     "Adam": ("learning_rate", "beta1", "beta2", "epsilon"),
 }
-
-
-class ModelFileError(ValueError):
-    """A model file or configuration is invalid or unsupported."""
 
 
 def _number(value: object) -> float:
@@ -121,18 +111,10 @@ def _parse(header: dict[str, Any]) -> tuple[Network, list[tuple[int, ...]]]:
     return model, shapes
 
 
-def _check(array: np.ndarray[Any, Any], shape: tuple[int, ...]) -> None:
-    if array.shape != shape or array.dtype != np.float64:
-        raise ModelFileError(f"Expected float64 parameter with shape {shape}")
-    if not np.isfinite(array).all():
-        raise ModelFileError("Non-finite weights or biases")
-
-
-def save(
-    model: Network, path: str | Path, metadata: dict[str, object] | None = None
-) -> None:
-    """Validate and encode before replacing the destination atomically."""
-    header = {
+def _header(
+    model: Network, metadata: dict[str, object] | None = None
+) -> dict[str, Any]:
+    return {
         "format": 1,
         "core": version("neuroscope-core"),
         "input_size": int(model.input_size),
@@ -146,75 +128,31 @@ def save(
         "compile": _compile_config(model),
         "metadata": {} if metadata is None else metadata,
     }
+
+
+def save(
+    model: Network, path: str | Path, metadata: dict[str, object] | None = None
+) -> None:
+    """Validate and encode before replacing the destination atomically."""
+    header = _header(model, metadata)
     _, shapes = _parse(header)
-    line = json.dumps(header, allow_nan=False).encode() + b"\n"
-    if len(line) > _HEADER:
-        raise ModelFileError("JSON header exceeds 1 MiB")
-    stream = BytesIO()
-    stream.write(_MAGIC + line)
-    for array, shape in zip(model.parameters, shapes, strict=True):
-        _check(array, shape)
-        np.save(stream, np.ascontiguousarray(array, dtype="<f8"), allow_pickle=False)
-    stream.write(crc32(stream.getbuffer()).to_bytes(4, "little"))
-    target = Path(path)
-    pending = None
-    try:
-        with NamedTemporaryFile(dir=target.parent, delete=False) as temp:
-            pending = Path(temp.name)
-            temp.write(stream.getbuffer())
-        pending.replace(target)
-    except BaseException:
-        if pending is not None:
-            pending.unlink(missing_ok=True)
-        raise
+    write_records(path, MODEL, header, model.parameters, shapes)
+
+
+def _network(
+    header: dict[str, Any], stream: BytesIO
+) -> tuple[Network, list[tuple[int, ...]]]:
+    model, shapes = _parse(header)
+    arrays = read_arrays(stream, shapes)
+    model.weights = arrays[::2]
+    model.biases = arrays[1::2]
+    return model, shapes
 
 
 def _read(path: str | Path) -> tuple[Network, dict[str, object]]:
-    try:
-        with Path(path).open("rb") as source:
-            data = source.read(_MAX_FILE + 1)
-        if len(data) > _MAX_FILE or not data.startswith(_MAGIC):
-            raise ModelFileError("Not a NeuroScope file or file exceeds size limit")
-        if crc32(memoryview(data)[:-4]) != int.from_bytes(data[-4:], "little"):
-            raise ModelFileError("Truncated or corrupt file (checksum mismatch)")
-        stream = BytesIO(data)
-        stream.seek(len(_MAGIC))
-        line = stream.readline(_HEADER + 1)
-        if len(line) > _HEADER or not line.endswith(b"\n"):
-            raise ModelFileError("Missing or oversized JSON header")
-        header = json.loads(line.decode())
-        model, shapes = _parse(header)
-        for i, shape in enumerate(shapes):
-            # Compare before np.load so an attacker cannot dictate an allocation.
-            expected = BytesIO()
-            np.lib.format.write_array_header_1_0(
-                expected, {"descr": "<f8", "fortran_order": False, "shape": shape}
-            )
-            start = stream.tell()
-            if stream.read(expected.tell()) != expected.getvalue():
-                raise ModelFileError(f"Expected float64 array {i} with shape {shape}")
-            if stream.tell() + 8 * math.prod(shape) > len(data) - 4:
-                raise ModelFileError(f"Truncated parameter array {i}")
-            stream.seek(start)
-            array = np.load(stream, allow_pickle=False).astype(np.float64, copy=False)
-            _check(array, shape)
-            (model.biases if i % 2 else model.weights).append(array)
-        if stream.tell() != len(data) - 4:
-            raise ModelFileError("Unexpected trailing model data")
+    with read_records(path, MODEL) as (header, stream):
+        model, _ = _network(header, stream)
         return model, header["metadata"]
-    except ModelFileError:
-        raise
-    except KeyError as exc:
-        raise ModelFileError(f"Missing model field {exc}") from exc
-    except (
-        OSError,
-        ValueError,
-        TypeError,
-        RuntimeError,
-        OverflowError,
-        EOFError,
-    ) as exc:
-        raise ModelFileError(f"Invalid model file: {exc}") from exc
 
 
 def load(path: str | Path) -> Network:
