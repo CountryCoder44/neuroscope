@@ -46,8 +46,8 @@ def weights(values: FloatArray, labels: Sequence[str], title: str) -> go.Figure:
         )
     )
     figure.update_layout(bargap=0.4)
-    figure.update_xaxes(type="category")
-    return theme.style(figure, title, height=230)
+    theme.style(figure, title, height=230)
+    return figure.update_xaxes(type="category", tickangle=0, automargin=True)
 
 
 def anomaly_timeline(anomalies: Sequence[Anomaly], epochs: Sequence[int]) -> go.Figure:

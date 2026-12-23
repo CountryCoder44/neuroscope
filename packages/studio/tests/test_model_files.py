@@ -58,11 +58,37 @@ def test_network_decides_when_saved_settings_disagree(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "model", [network("linear"), network(units=2), network(inputs=3), Network(2)]
+    "model", [network("tanh"), network(units=2), network(inputs=3), Network(2)]
 )
 def test_networks_studio_cannot_use(model: Network, tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="two inputs"):
+    with pytest.raises(ValueError, match="None of Studio's datasets"):
         model_files.from_bytes(file_bytes(model, tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("model", "loss", "name"),
+    [
+        (network("softmax", 3, 4), "categorical_crossentropy", "iris"),
+        (network("softmax", 3), "categorical_crossentropy", "blobs"),
+        (network("linear", 1, 1), "mse", "sine"),
+        (network("linear"), "mse", "linear"),
+    ],
+)
+def test_a_dataset_is_chosen_to_fit_the_network(
+    model: Network, loss: str, name: str, tmp_path: Path
+) -> None:
+    uncompiled = model_files.from_bytes(file_bytes(model, tmp_path))
+    assert (uncompiled.config.data.name, uncompiled.config.loss) == (name, loss)
+    model.compile("adam", loss)
+    opened = model_files.from_bytes(file_bytes(model, tmp_path))
+    assert (opened.config.data.name, opened.config.loss) == (name, loss)
+    TrainingSession(opened.config, MonitorConfig(), opened.network)
+
+
+def test_layers_must_match_the_saved_dataset(tmp_path: Path) -> None:
+    saved = json.loads(PRESETS["Iris"][1].to_json())
+    with pytest.raises(ValueError, match="do not match its saved dataset"):
+        model_files.from_bytes(file_bytes(network(), tmp_path, saved))
 
 
 @pytest.mark.parametrize("optimizer", [SGD(0.1, 0.5), Adam(0.1, beta1=0.5)])

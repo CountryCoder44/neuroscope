@@ -119,7 +119,9 @@ def test_a_failed_run_can_be_replayed() -> None:
     observation = replay.network(-1).inspect(run.data.X_val)
     network_figure(observation, {}, "Weight", view=replay.view)
     layer = observation.layers[0]
-    activation_heatmap(layer.activations, run.data.y_val[:, 0], layer.info)
+    activation_heatmap(
+        layer.activations, run.data.y_val[:, 0], layer.info, run.data.class_names
+    )
 
 
 def test_heatmap_samples_are_sorted_and_limited() -> None:
@@ -136,6 +138,8 @@ def test_heatmap_samples_are_sorted_and_limited() -> None:
 def test_heatmap_centers_signed_values_on_zero(low: float, zmin: float) -> None:
     values = np.array([[low, 1.0], [0.5, 2.0], [1.0, 3.0]])
     info = LayerInfo(0, "hidden_1", 2, 2, "relu")
-    heatmap = activation_heatmap(values, np.array([0.0, 0.0, 1.0]), info).data[0]
+    heatmap = activation_heatmap(
+        values, np.array([0.0, 0.0, 1.0]), info, ("0", "1")
+    ).data[0]
     assert (heatmap.zmin, heatmap.zmax) == (zmin, 3.0)
     np.testing.assert_array_equal(heatmap.z, values.T)

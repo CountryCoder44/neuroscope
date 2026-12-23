@@ -64,6 +64,11 @@ class TrainingSession:
         self._running = False
 
     @property
+    def classifies(self) -> bool:
+        """Whether the task is choosing a class, so that accuracy applies."""
+        return self.data.task != "regression"
+
+    @property
     def status(self) -> Status:
         """The current state."""
         if self.trainer.finished:

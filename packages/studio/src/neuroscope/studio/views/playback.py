@@ -6,7 +6,8 @@ from neuroscope.studio import state
 from neuroscope.studio.charts import training as charts
 from neuroscope.studio.charts.heatmap import activation_heatmap
 from neuroscope.studio.charts.network import network_figure
-from neuroscope.studio.components import metric_row, number, show
+from neuroscope.studio.charts.predictions import predictions
+from neuroscope.studio.components import accuracy, metric_row, number, show
 from neuroscope.studio.replay import Replay
 
 SECONDS_PER_STEP = 0.6
@@ -124,13 +125,13 @@ def _frame(replay: Replay, index: int) -> None:
             "Epoch": f"{frame.epoch} / {run.recording.epoch}",
             "Training loss": number(training["loss"]),
             "Validation loss": number(validation["loss"]),
-            "Validation accuracy": number(validation.get("accuracy"), True),
+            **accuracy(run, "Validation accuracy", validation.get("accuracy")),
             "Flagged neurons": frame.flagged,
         }
     )
     left, right = st.columns(2)
     with left:
-        show(charts.decision_boundary(network, run.data), "playback_boundary")
+        show(predictions(network, run.data), "playback_boundary")
     with right:
         curve = charts.metric(run.trainer.history, "loss", frame.epoch)
         show(curve.update_layout(height=420), "playback_loss")
@@ -157,6 +158,7 @@ def _frame(replay: Replay, index: int) -> None:
             network.inspect(replay.samples).layers[layer].activations,
             replay.labels,
             layers[layer],
+            run.data.class_names,
             (replay.lows[layer], replay.highs[layer]),
         ),
         "playback_heatmap",

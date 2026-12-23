@@ -8,8 +8,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from neuroscope.core import SGD, Network, read_metadata
-from neuroscope.studio.config import LayerConfig, RunConfig
+from neuroscope.studio.config import DataConfig, LayerConfig, RunConfig
 from neuroscope.studio.session import TrainingSession
+from neuroscope.studio.tasks import (
+    ALL_DATASETS,
+    dataset_label,
+    inputs_for,
+    output_for,
+)
 
 #: Where Studio keeps its settings within a model file's metadata.
 _KEY = "neuroscope_studio"
@@ -46,23 +52,40 @@ def from_bytes(data: bytes) -> OpenedModel:
         network = Network.load(path)
         saved = read_metadata(path).get(_KEY)
     if saved is None:
-        base = RunConfig()
-        note = "Model opened. It has no saved dataset, so Two Moons is being used."
+        base = _default_config(network)
+        name = dataset_label(base.data.name)
+        note = f"Model opened. It has no saved dataset, so {name} is being used."
     else:
         base = RunConfig.from_json(json.dumps(saved))
+        if not _fits(network, base.data.name):
+            raise ValueError("Its layers do not match its saved dataset.")
         note = "Model opened."
     return OpenedModel(network, _matching_config(network, base), note)
 
 
+def _fits(network: Network, dataset: str) -> bool:
+    """Whether a network has the inputs and output layer a dataset needs."""
+    output = output_for(dataset)
+    return (
+        bool(network.layers)
+        and network.input_size == inputs_for(dataset)
+        and network.layers[-1].units == output.units
+        and network.layers[-1].activation == output.activation
+    )
+
+
+def _default_config(network: Network) -> RunConfig:
+    """Choose the first dataset that fits the network, preferring Two Moons."""
+    for name in ("two_moons", *ALL_DATASETS):
+        if _fits(network, name):
+            return RunConfig().with_data(DataConfig(name))
+    raise ValueError(
+        "None of Studio's datasets fits this network's inputs and output layer."
+    )
+
+
 def _matching_config(network: Network, base: RunConfig) -> RunConfig:
     """Describe the network in Studio's terms, or explain why that is impossible."""
-    if (
-        network.input_size != 2
-        or not network.layers
-        or network.layers[-1].units != 1
-        or network.layers[-1].activation != "sigmoid"
-    ):
-        raise ValueError("Studio needs two inputs and one sigmoid output.")
     try:
         optimizer, loss = network.optimizer, network.loss
     except RuntimeError:

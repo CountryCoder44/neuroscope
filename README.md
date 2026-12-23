@@ -112,12 +112,12 @@ A flag is a reason to look, not proof of a defect.
 
 ## Limitations
 
-- Networks are fully connected, and Studio's datasets have two features and two
-  classes.
+- Networks are fully connected. Studio offers eight built-in datasets and cannot
+  import your own data yet.
 - Saved models do not include training history or optimizer state, so further training
   starts with a fresh optimizer.
-- Studio opens models with two inputs, one sigmoid output, and at most 6 hidden layers of
-  256 neurons.
+- Studio opens models whose inputs and output layer fit one of its datasets, with at
+  most 6 hidden layers of 256 neurons.
 - Playback keeps at most about 250 epochs or 64 MB, so long runs are recorded every
   second, fourth, or later epoch. Recordings are not saved with models.
 - In Studio, training advances only while the Training page is open.

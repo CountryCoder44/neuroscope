@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from neuroscope.core import LOSSES, OPTIMIZERS, Dense, Network
-from neuroscope.core.datasets import DATASETS, Dataset, load_dataset
+from neuroscope.core.datasets import Dataset, load_dataset
 from neuroscope.monitor import (
     DeadNeuronDetector,
     Monitor,
@@ -17,9 +17,8 @@ from neuroscope.monitor import (
 )
 from neuroscope.monitor.detectors import Detector
 from neuroscope.studio import limits
+from neuroscope.studio.tasks import ALL_DATASETS, inputs_for, output_for
 
-#: Losses that suit a single sigmoid output, the only kind Studio builds.
-BINARY_LOSSES = ("binary_crossentropy", "mse")
 DETECTORS = tuple(d.name for d in default_detectors())
 
 
@@ -50,7 +49,7 @@ class DataConfig:
 
     def __post_init__(self) -> None:
         """Reject values that Studio cannot show."""
-        if self.name not in DATASETS:
+        if self.name not in ALL_DATASETS:
             raise ValueError(f"Unknown dataset {self.name!r}.")
         limits.SAMPLES.check(self.samples)
         limits.NOISE.check(self.noise)
@@ -101,8 +100,8 @@ class MonitorConfig:
 class RunConfig:
     """A complete, reproducible run.
 
-    Every built-in dataset is two-class with two features, so networks have
-    two inputs and one sigmoid output.
+    The dataset decides how many inputs the network has, its output layer, and
+    which losses suit it.
     """
 
     data: DataConfig = field(default_factory=DataConfig)
@@ -125,16 +124,29 @@ class RunConfig:
             raise ValueError(f"Unknown optimizer {self.optimizer!r}.")
         if self.loss not in LOSSES:
             raise ValueError(f"Unknown loss {self.loss!r}.")
+        losses = output_for(self.data.name).losses
+        if self.loss not in losses:
+            raise ValueError(
+                f"{self.loss} does not suit the {self.data.name} dataset. "
+                f"Use {' or '.join(losses)}."
+            )
         self.build()  # Core validates activations.
 
     def build(self) -> Network:
         """Create the compiled, untrained network."""
-        network = Network(input_size=2, seed=self.seed)
+        output = output_for(self.data.name)
+        network = Network(inputs_for(self.data.name), seed=self.seed)
         for layer in self.hidden:
             network.add(Dense(layer.units, layer.activation, bias_init=layer.bias_init))
-        network.add(Dense(1, "sigmoid"))
+        network.add(Dense(output.units, output.activation))
         network.compile(self.optimizer, self.loss, self.learning_rate)
         return network
+
+    def with_data(self, data: DataConfig) -> RunConfig:
+        """Use other data, changing the loss only if it would no longer suit."""
+        losses = output_for(data.name).losses
+        loss = self.loss if self.loss in losses else losses[0]
+        return replace(self, data=data, loss=loss)
 
     def to_json(self) -> str:
         """Serialize to readable JSON."""
@@ -173,6 +185,36 @@ PRESETS: dict[str, tuple[str, RunConfig]] = {
             learning_rate=0.05,
             batch_size=4,
             epochs=300,
+        ),
+    ),
+    "Iris": (
+        "Tell three species of flower apart from four measurements.",
+        RunConfig(
+            data=DataConfig("iris"),
+            hidden=(LayerConfig(16, "tanh"),),
+            optimizer="adam",
+            loss="categorical_crossentropy",
+            learning_rate=0.01,
+        ),
+    ),
+    "Spirals": (
+        "Three interleaved spiral arms. The boundary has to curl around itself.",
+        RunConfig(
+            data=DataConfig("spirals"),
+            hidden=(LayerConfig(16, "tanh"), LayerConfig(16, "tanh")),
+            optimizer="adam",
+            loss="categorical_crossentropy",
+            learning_rate=0.01,
+        ),
+    ),
+    "Sine wave": (
+        "Predict a number instead of a class, by fitting a noisy curve.",
+        RunConfig(
+            data=DataConfig("sine"),
+            hidden=(LayerConfig(16, "tanh"),),
+            optimizer="adam",
+            loss="mse",
+            learning_rate=0.01,
         ),
     ),
 }

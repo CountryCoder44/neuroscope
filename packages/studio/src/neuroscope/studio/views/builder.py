@@ -4,7 +4,8 @@ import streamlit as st
 
 from neuroscope.core import ACTIVATIONS, OPTIMIZERS
 from neuroscope.studio import limits, state
-from neuroscope.studio.config import BINARY_LOSSES, LayerConfig, RunConfig
+from neuroscope.studio.config import LayerConfig, RunConfig
+from neuroscope.studio.tasks import inputs_for, output_for
 
 
 def render() -> None:
@@ -19,7 +20,8 @@ def render() -> None:
         optimizer = st.selectbox(
             "Optimizer", OPTIMIZERS, OPTIMIZERS.index(current.optimizer)
         )
-        loss = st.selectbox("Loss", BINARY_LOSSES, BINARY_LOSSES.index(current.loss))
+        losses = output_for(current.data.name).losses
+        loss = st.selectbox("Loss", losses, losses.index(current.loss))
         rate = st.number_input(
             "Learning rate",
             *limits.LEARNING_RATE.range,
@@ -57,7 +59,10 @@ def render() -> None:
 
 def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
     st.subheader("Layers")
-    st.caption("Input: 2 features, set by the dataset")
+    inputs = inputs_for(current.data.name)
+    st.caption(
+        f"Input: {inputs} feature{'s' if inputs > 1 else ''}, set by the dataset"
+    )
     count = st.number_input(
         "Hidden layers", *limits.HIDDEN_LAYERS.range, len(current.hidden)
     )
@@ -89,7 +94,7 @@ def _layers(current: RunConfig) -> tuple[LayerConfig, ...]:
                 ),
             )
         )
-    st.caption("Output: 1 sigmoid neuron, the probability of class 1")
+    st.caption(f"Output: {output_for(current.data.name).description}")
     return tuple(layers)
 
 

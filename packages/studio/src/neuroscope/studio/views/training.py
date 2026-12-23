@@ -5,7 +5,8 @@ import streamlit as st
 
 from neuroscope.studio import state
 from neuroscope.studio.charts import training as charts
-from neuroscope.studio.components import metric_row, number, show
+from neuroscope.studio.charts.predictions import predictions
+from neuroscope.studio.components import accuracy, metric_row, number, show
 from neuroscope.studio.session import Status, TrainingSession
 
 REFRESH_SECONDS = 0.5
@@ -37,8 +38,8 @@ def _live() -> None:
             "Epoch": f"{run.trainer.epoch} / {run.config.epochs}",
             "Training loss": number(m.get("loss")),
             "Validation loss": number(m.get("val_loss")),
-            "Training accuracy": number(m.get("accuracy"), True),
-            "Validation accuracy": number(m.get("val_accuracy"), True),
+            **accuracy(run, "Training accuracy", m.get("accuracy")),
+            **accuracy(run, "Validation accuracy", m.get("val_accuracy")),
         }
     )
     batches = -(-len(run.data.X_train) // run.config.batch_size)
@@ -94,7 +95,7 @@ def _charts(run: TrainingSession) -> None:
     left, right = st.columns(2)
     with left:
         show(charts.metric(history, "loss"), "loss")
-        show(charts.decision_boundary(run.network, run.data), "boundary")
+        show(predictions(run.network, run.data), "boundary")
     with right:
         if history["accuracy"]:
             show(charts.metric(history, "accuracy"), "accuracy")

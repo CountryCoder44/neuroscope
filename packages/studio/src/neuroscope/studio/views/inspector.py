@@ -133,7 +133,10 @@ def _details(run: TrainingSession, ref: NeuronRef) -> None:
     _weights(run, ref)
     samples, labels = heatmap_samples(run)
     layer = run.network.inspect(samples).layers[ref.layer]
-    show(activation_heatmap(layer.activations, labels, layer.info), "heatmap")
+    show(
+        activation_heatmap(layer.activations, labels, layer.info, run.data.class_names),
+        "heatmap",
+    )
     with st.expander("All statistics"):
         st.dataframe(
             [{"Statistic": k.replace("_", " "), "Value": v} for k, v in s.items()],
@@ -143,9 +146,13 @@ def _details(run: TrainingSession, ref: NeuronRef) -> None:
 
 def _weights(run: TrainingSession, ref: NeuronRef) -> None:
     incoming = run.network.weights[ref.layer][:, ref.neuron]
-    prefix = "x" if ref.layer == 0 else "n"
-    first = 1 if ref.layer == 0 else 0
-    names = [f"{prefix}{i + first}" for i in range(len(incoming))]
+    if ref.layer:
+        names = [f"n{i}" for i in range(len(incoming))]
+    else:  # Matches the diagram's labels, plus the name if it has a real one.
+        names = [
+            f"x{i}" if name.startswith("x") else f"x{i}<br>{name.removesuffix(' (cm)')}"
+            for i, name in enumerate(run.data.feature_names, 1)
+        ]
     left, right = st.columns(2)
     with left:
         show(charts.weights(incoming, names, "Incoming weights"), "incoming")

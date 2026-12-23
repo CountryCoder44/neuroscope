@@ -68,9 +68,9 @@ class Replay:
 
 
 def heatmap_samples(run: TrainingSession) -> tuple[FloatArray, FloatArray]:
-    """Choose validation samples for a heatmap, sorted by class.
+    """Choose validation samples for a heatmap, sorted by target.
 
-    Returns their features and their classes. Large sets are thinned evenly.
+    Returns their features and their targets. Large sets are thinned evenly.
     """
     y = run.data.y_val[:, 0]
     order = np.argsort(y, kind="stable")

@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 from neuroscope.contracts import FloatArray, LayerInfo
 from neuroscope.studio import theme
 from neuroscope.studio.charts.training import layer_label
+from neuroscope.studio.tasks import class_label
 
 
 def value_range(values: FloatArray) -> tuple[float, float]:
@@ -20,9 +21,12 @@ def activation_heatmap(
     activations: FloatArray,
     labels: FloatArray,
     info: LayerInfo,
+    class_names: tuple[str, ...],
     scale: tuple[float, float] | None = None,
 ) -> go.Figure:
-    """Draw neurons as rows and samples, already sorted by class, as columns.
+    """Draw neurons as rows and samples, already sorted by target, as columns.
+
+    Without ``class_names`` the targets are numbers, increasing from left to right.
 
     ``scale`` is the lowest and highest activation to cover; by default it is
     taken from this data. Negative values switch to a scale centered on zero.
@@ -43,23 +47,38 @@ def activation_heatmap(
                 "thickness": 10,
             },
             hovertemplate=(
-                "Neuron %{y}, class %{customdata:.0f}<br>"
+                f"Neuron %{{y}}, {'class' if class_names else 'target'} "
+                "%{customdata:.3g}<br>"
                 "Activation %{z:.3g}<extra></extra>"
             ),
         )
     )
-    for value in np.unique(labels):
+    for value, name in enumerate(class_names):
         columns = np.flatnonzero(labels == value)
+        if not len(columns):
+            continue
         figure.add_annotation(
             x=float(columns.mean()),
             y=1,
             yref="paper",
             yanchor="bottom",
             showarrow=False,
-            text=f"Class {value:.0f}",
+            text=class_label(name),
         )
         if columns[0] > 0:
             figure.add_vline(x=columns[0] - 0.5, line_color=theme.TEXT, line_width=1)
+    if not class_names:
+        for x, anchor, text in ((0, "left", "Low target"), (1, "right", "High target")):
+            figure.add_annotation(
+                x=x,
+                xref="paper",
+                xanchor=anchor,
+                y=1,
+                yref="paper",
+                yanchor="bottom",
+                showarrow=False,
+                text=text,
+            )
     theme.style(
         figure,
         f"Activations of {layer_label(info.name)}, by validation sample",

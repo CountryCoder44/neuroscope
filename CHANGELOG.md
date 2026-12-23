@@ -11,4 +11,4 @@ First working version.
 - **Monitor:** statistics for every neuron, detection of dead, saturated, inactive,
   redundant, dominant, and unstable neurons, weight outliers, gradient problems, and numerical failures, recovery tracking, JSON and CSV export, and ablation.
 - **Studio:** building, training, replaying, inspecting, diagnosing, comparing, saving, and
-  reopening networks.
+  reopening networks, for two classes, three classes, or predicting a number.

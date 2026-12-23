@@ -4,10 +4,11 @@ from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 
+import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
-from neuroscope.contracts import NeuronRef
+from neuroscope.contracts import FloatArray, NeuronRef
 from neuroscope.monitor.ablation import (
     AblationResult,
     AblationStudy,
@@ -76,13 +77,13 @@ def _ablation(run: TrainingSession) -> None:
     study = AblationStudy(
         run.network,
         run.data.X_val,
-        run.data.y_val,
+        _targets(run),
         loss=run.network.loss.value,
-        task="binary",
+        task=run.data.task,
     )
     if chosen:
         result = study.ablate(chosen)
-        _result(result)
+        _result(run, result)
         export_buttons(
             f"ablation_selected_epoch_{run.trainer.epoch}", partial(_write, [result])
         )
@@ -102,27 +103,41 @@ def _write(results: Sequence[AblationResult], path: Path) -> None:
     export(results, path)
 
 
-def _result(result: AblationResult) -> None:
-    metric_row(
-        {
+def _targets(run: TrainingSession) -> FloatArray:
+    """Return validation targets in the shape the loss function needs."""
+    y = run.data.y_val
+    if run.data.task != "multiclass":
+        return y
+    rows: FloatArray = np.eye(len(run.data.class_names))[y[:, 0].astype(int)]
+    return rows
+
+
+def _result(run: TrainingSession, result: AblationResult) -> None:
+    loss = f"{number(result.baseline_loss)} → {number(result.ablated_loss)}"
+    if run.classifies:
+        tiles = {
             "Validation accuracy": f"{number(result.baseline_accuracy, True)} → "
             f"{number(result.ablated_accuracy, True)}",
-            "Validation loss": f"{number(result.baseline_loss)} → "
-            f"{number(result.ablated_loss)}",
+            "Validation loss": loss,
             "Predictions that changed class": number(
                 result.class_change_fraction, True
             ),
             "Confidence": f"{number(result.baseline_confidence, True)} → "
             f"{number(result.ablated_confidence, True)}",
         }
-    )
+    else:
+        tiles = {
+            "Validation loss": loss,
+            "Mean prediction change": number(result.mean_absolute_prediction_change),
+        }
+    metric_row(tiles)
     for warning in result.warnings:
         st.caption(f"Note: {warning}")
 
 
 def _row(result: AblationResult) -> dict[str, object]:
     (ref,) = result.neurons
-    return {
+    row = {
         "Layer": ref.layer,
         "Neuron": ref.neuron,
         "Accuracy change": result.accuracy_delta,
@@ -130,6 +145,7 @@ def _row(result: AblationResult) -> dict[str, object]:
         "Mean prediction change": result.mean_absolute_prediction_change,
         "Classes changed": result.class_change_fraction,
     }
+    return {k: v for k, v in row.items() if v is not None}
 
 
 def _comparison(run: TrainingSession) -> None:
@@ -165,6 +181,7 @@ def _comparison(run: TrainingSession) -> None:
                 ),
                 "Optimizer": r.config.optimizer,
                 "Learning rate": r.config.learning_rate,
+                "Loss function": r.config.loss,
                 "Epochs": r.epochs,
                 "Validation accuracy": number(r.metrics.get("val_accuracy"), True),
                 "Validation loss": r.metrics.get("val_loss"),
@@ -174,6 +191,11 @@ def _comparison(run: TrainingSession) -> None:
         ],
         hide_index=True,
     )
+    if len({(r.config.data, r.config.loss) for r in runs}) > 1:
+        st.caption(
+            "These runs use different data or loss functions, so their losses are "
+            "not directly comparable."
+        )
     figure = go.Figure()
     for r, color in zip(runs, LAYER_COLORS, strict=False):
         figure.add_scatter(

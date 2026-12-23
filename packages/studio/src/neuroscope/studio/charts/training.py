@@ -8,8 +8,7 @@ import numpy as np
 import plotly.graph_objects as go
 
 from neuroscope.contracts import FloatArray
-from neuroscope.core import History, Network
-from neuroscope.core.datasets import Dataset
+from neuroscope.core import History
 from neuroscope.monitor import NetworkSnapshot
 from neuroscope.studio import theme
 
@@ -79,44 +78,6 @@ def distribution(values: FloatArray, title: str) -> go.Figure:
     figure.update_layout(bargap=0.06)
     figure.update_yaxes(title="Count")
     return theme.style(figure, title)
-
-
-def decision_boundary(network: Network, data: Dataset, steps: int = 70) -> go.Figure:
-    """Plot predicted probability over the feature plane, with the data."""
-    points = np.vstack([data.X_train, data.X_val])
-    low, high = points.min(axis=0) - 0.4, points.max(axis=0) + 0.4
-    xs, ys = (np.linspace(low[i], high[i], steps) for i in (0, 1))
-    grid = np.stack(np.meshgrid(xs, ys), axis=-1).reshape(-1, 2)
-    figure = go.Figure(
-        go.Heatmap(
-            x=xs,
-            y=ys,
-            z=network.predict(grid).reshape(steps, steps),
-            zmin=0,
-            zmax=1,
-            colorscale=theme.DIVERGING,
-            opacity=0.55,
-            colorbar={"title": "P(class 1)", "thickness": 10},
-            hovertemplate="P(class 1) %{z:.2f}<extra></extra>",
-        )
-    )
-    labels = np.vstack([data.y_train, data.y_val])[:, 0]
-    for value, color, symbol in ((0, theme.RED, "circle"), (1, theme.BLUE, "diamond")):
-        chosen = points[labels == value]
-        figure.add_scatter(
-            x=chosen[:, 0],
-            y=chosen[:, 1],
-            mode="markers",
-            name=f"Class {value}",
-            marker={
-                "color": color,
-                "symbol": symbol,
-                "size": 8,
-                "line": {"color": theme.SURFACE, "width": 1},
-            },
-            hoverinfo="skip",
-        )
-    return theme.style(figure, "Decision boundary", height=420)
 
 
 def layer_label(name: str) -> str:

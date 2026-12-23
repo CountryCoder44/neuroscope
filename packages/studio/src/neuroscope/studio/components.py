@@ -14,6 +14,7 @@ import streamlit as st
 from neuroscope.contracts import Anomaly
 from neuroscope.studio import state, theme
 from neuroscope.studio.session import TrainingSession
+from neuroscope.studio.tasks import dataset_label
 
 CSS = f"""
 <style>
@@ -55,11 +56,16 @@ def number(value: float | None, percent: bool = False) -> str:
     return f"{value:.1%}" if percent else f"{value:.4g}"
 
 
+def accuracy(run: TrainingSession, label: str, value: float | None) -> dict[str, str]:
+    """Return an accuracy tile, or nothing when predicting numbers."""
+    return {label: number(value, True)} if run.classifies else {}
+
+
 def sidebar_status() -> None:
     """Show the current run on every page."""
     run = state.session()
     with st.sidebar:
-        st.caption(f"Current run: {run.data.name.replace('_', ' ')}")
+        st.caption(f"Current run: {dataset_label(run.data.name)}")
         st.caption(f"{run.status} · epoch {run.trainer.epoch} of {run.config.epochs}")
 
 

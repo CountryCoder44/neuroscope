@@ -4,7 +4,7 @@ import streamlit as st
 
 from neuroscope.studio import model_files, state
 from neuroscope.studio.charts.network import network_figure
-from neuroscope.studio.components import metric_row, number, show
+from neuroscope.studio.components import accuracy, metric_row, number, show
 from neuroscope.studio.config import PRESETS
 from neuroscope.studio.session import TrainingSession
 
@@ -17,7 +17,7 @@ def render() -> None:
         {
             "Status": run.status,
             "Epoch": f"{run.trainer.epoch} / {run.config.epochs}",
-            "Val. accuracy": number(run.metrics.get("val_accuracy"), True),
+            **accuracy(run, "Val. accuracy", run.metrics.get("val_accuracy")),
             "Val. loss": number(run.metrics.get("val_loss")),
             "Flagged neurons": len(report.flagged_neurons()),
             "Parameters": f"{run.network.parameter_count:,}",
@@ -25,8 +25,9 @@ def render() -> None:
     )
     st.subheader("Start from an example")
     st.caption("Loading an example replaces the current run.")
+    columns = [c for _ in range(0, len(PRESETS), 3) for c in st.columns(3)]
     for column, (name, (description, config)) in zip(
-        st.columns(len(PRESETS)), PRESETS.items(), strict=True
+        columns, PRESETS.items(), strict=False
     ):
         with column.container(border=True):
             st.markdown(f"**{name}**")
