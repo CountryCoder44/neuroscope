@@ -63,5 +63,5 @@ mypy_path = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["plotly.*", "sklearn.*", "pandas.*"]
+module = ["plotly.*", "sklearn.*", "pandas.*", "torch.*"]
 ignore_missing_imports = true
